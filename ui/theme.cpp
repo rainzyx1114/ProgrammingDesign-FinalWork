@@ -32,6 +32,11 @@ QColor dangerSurface() { return QColor(QStringLiteral("#2A1D24")); }
 QColor warningSurface() { return QColor(QStringLiteral("#29251B")); }
 QColor primarySurface() { return QColor(QStringLiteral("#17233A")); }
 QColor successSurface() { return QColor(QStringLiteral("#152821")); }
+QColor sceneBackground() { return QColor(QStringLiteral("#101824")); }
+QColor sceneCell() { return QColor(QStringLiteral("#1B283A")); }
+QColor sceneKeyCell() { return QColor(QStringLiteral("#292447")); }
+QColor sceneRefCell() { return QColor(QStringLiteral("#162C46")); }
+QColor sceneBorder() { return QColor(QStringLiteral("#52657F")); }
 
 namespace {
 

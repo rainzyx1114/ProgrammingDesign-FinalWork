@@ -53,6 +53,8 @@ add_executable(ds_viz
     ui/graphics/ds_items.h
     ui/graphics/scene_builder.cpp
     ui/graphics/scene_builder.h
+    ui/graphics/scene_projection.cpp
+    ui/graphics/scene_projection.h
     ui/graphics/ds_scene_widget.cpp
     ui/graphics/ds_scene_widget.h
     ui/res.qrc
@@ -94,7 +96,9 @@ add_executable(ds_tests
     tests/unit/test_ai_context.cpp
     tests/unit/test_process_runner.cpp
     tests/unit/test_backend_support.cpp
+    tests/unit/test_scene_projection.cpp
     ui/graphics/layouts.cpp
+    ui/graphics/scene_projection.cpp
     knowledgebook/notebook_index.cpp
     knowledgebook/markdownparser.cpp)
 target_include_directories(ds_tests PRIVATE
@@ -123,7 +127,10 @@ target_link_libraries(ds_probe PRIVATE ds_core)
 
 # Ground-truth geometry exporter for the web JS port's parity tests. Compiles the
 # Qt-free layouts directly, like ds_tests, so no display is needed.
-add_executable(layout_dump tools/layout_dump.cpp ui/graphics/layouts.cpp)
+add_executable(layout_dump
+    tools/layout_dump.cpp
+    ui/graphics/layouts.cpp
+    ui/graphics/scene_projection.cpp)
 target_include_directories(layout_dump PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/ui/graphics")
 target_link_libraries(layout_dump PRIVATE ds_core)
 

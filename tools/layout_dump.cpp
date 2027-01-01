@@ -15,6 +15,7 @@
 #include <nlohmann/json.hpp>
 
 #include "layouts.h"
+#include "scene_projection.h"
 #include "structure_infer.h"
 #include "trace_json.h"
 #include "trace_model.h"
@@ -42,6 +43,16 @@ Json groupToJson(const infer::Group& g)
                 {"confidence", g.confidence},
                 {"explanation", g.explanation},
                 {"alternatives", g.alternatives}};
+}
+
+Json projectionToJson(const sceneproj::Projection& projection)
+{
+    Json groups = Json::array();
+    for (const auto& g : projection.visibleGroups) groups.push_back(groupToJson(g));
+    return Json{{"visibleGroups", groups},
+                {"hiddenRootIds", projection.hiddenRootIds},
+                {"visibleObjectIds", projection.visibleObjectIds},
+                {"hasVisibleScene", projection.hasVisibleScene}};
 }
 
 Json objectToJson(const TObject& o)
@@ -90,7 +101,7 @@ Json layoutToJson(const std::string& rootId, const dsl::Layout& l)
 void usage()
 {
     std::fprintf(stderr,
-                 "usage: layout_dump <trace.json> [--overrides map.json] [--out path]\n");
+                 "usage: layout_dump <trace.json> [--overrides map.json] [--projection] [--out path]\n");
 }
 
 }  // namespace
@@ -98,9 +109,12 @@ void usage()
 int main(int argc, char** argv)
 {
     std::string tracePath, overridesPath, outPath;
+    bool includeProjection = false;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
-        if (arg == "--overrides" || arg == "--out") {
+        if (arg == "--projection") {
+            includeProjection = true;
+        } else if (arg == "--overrides" || arg == "--out") {
             if (i + 1 >= argc) {
                 std::fprintf(stderr, "missing value for %s\n", arg.c_str());
                 return 2;
@@ -168,10 +182,13 @@ int main(int argc, char** argv)
         }
         Json objects = Json::array();
         for (const auto& o : step.objects) objects.push_back(objectToJson(o));
-        steps.push_back(Json{{"stepIndex", step.stepIndex},
-                             {"groups", groups},
-                             {"objects", objects},
-                             {"layouts", layouts}});
+        Json dumped{{"stepIndex", step.stepIndex},
+                    {"groups", groups},
+                    {"objects", objects},
+                    {"layouts", layouts}};
+        if (includeProjection)
+            dumped["projection"] = projectionToJson(sceneproj::projectStep(step, overrides));
+        steps.push_back(dumped);
     }
 
     const std::string out = steps.dump(2);

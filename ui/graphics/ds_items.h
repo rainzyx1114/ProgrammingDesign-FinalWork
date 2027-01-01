@@ -8,7 +8,10 @@
 
 #include "layouts.h"
 
-class QTimer;
+namespace dsitems {
+void setLightExport(bool light);
+QColor titleColor();
+}  // namespace dsitems
 
 // A single value box. QGraphicsObject (not QGraphicsItem) so opacity and pos are
 // animatable Q_PROPERTYs, which is what the per-step diff animation drives.
@@ -24,7 +27,8 @@ public:
     const QString& cellId() const { return m_id; }
     const QString& text() const { return m_text; }
     void updateSpec(const dsl::Cell& spec);
-    void flash();
+    void setEmphasis(qreal emphasis);
+    qreal emphasis() const { return m_emphasis; }
 
     QRectF sceneRect() const;
 
@@ -38,8 +42,7 @@ private:
     bool m_isKey;
     bool m_isRef;
     bool m_roleRight;
-    QTimer *m_flashTimer = nullptr;
-    bool m_flash = false;
+    qreal m_emphasis = 0.0;
 };
 
 // An arrow between two cells. The path is recomputed from the endpoints' current
@@ -57,17 +60,17 @@ public:
 
     // References between separate objects are routed through this x, clear of
     // every box and heading, instead of straight through the stacked blocks.
-    void setLane(double x) { m_lane = x; m_hasLane = true; }
+    void setLane(double x) { m_lane = x; m_hasLane = x > 0.0; }
 
     const QString& fromId() const { return m_from; }
     const QString& toId() const { return m_to; }
+    const QString& kind() const { return m_kind; }
 
 private:
     QString m_from;
     QString m_to;
     QString m_label;
     QString m_kind;
-    QColor m_color;
     // Filled separately: an orthogonal polyline left in the stroked path would
     // be implicitly closed and painted as a solid polygon.
     QPainterPath m_head;

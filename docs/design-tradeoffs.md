@@ -70,7 +70,7 @@
 
 ## 12. 测试体系
 
-- 单元（1254 断言）覆盖纯函数层；tracer 驱动（76 检查）经 `ds_run` 走完整管线，含边界程序、known-answer（Python 对 plain CPython、C++ 对已知输出）、golden 精确回放。
-- cli（35）/ pyunit（26）覆盖 ds_run 用法错误契约与 tracers 共享设施；web_parity（4849 比对）以 `tools/layout_dump.cpp` 为 C++ 地面真值校验 JS 移植；web_server（33）攻击本地服务的路径穿越 / 体量 / 枚举 / 并发 / 清理。
+- 单元（1297 检查）覆盖纯函数层；tracer 驱动（76 检查）经 `ds_run` 走完整管线，含边界程序、known-answer（Python 对 plain CPython、C++ 对已知输出）、golden 精确回放。
+- cli（35）/ pyunit（26）覆盖 ds_run 用法错误契约与 tracers 共享设施；web_parity（6771 比对 / 46 fixture）以 `tools/layout_dump.cpp` 为 C++ 地面真值校验 JS 推断、展示投影与布局移植；web_server（103）攻击本地服务的路径穿越 / 体量 / 枚举 / 并发 / 清理。
 - ai_eval 夹具为**构造评测样例**（标注于 `tests/ai_eval/`），非实时录音；所有结果真实运行产出。
 - POSIX 传输分支已实现未实测（开发机为 Windows）——诚实标注，不声称跨平台验证。

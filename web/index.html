@@ -12,6 +12,8 @@
 <svg class="svg-defs" aria-hidden="true">
     <defs>
         <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z"/></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+        <symbol id="i-replay" viewBox="0 0 24 24"><path d="M4 4v6h6M5.5 15a7 7 0 1 0 .5-7l-2 2"/></symbol>
         <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
         <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v16H6.5A2.5 2.5 0 0 0 4 21.5Zm16 0A2.5 2.5 0 0 0 17.5 3H13v16h4.5a2.5 2.5 0 0 1 2.5 2.5Z"/></symbol>
         <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21H9.6v-.08A1.7 1.7 0 0 0 8.5 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3V9.6h.08A1.7 1.7 0 0 0 4.6 8.5a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3h4v.08A1.7 1.7 0 0 0 15.5 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.15.38.37.72.6 1 .28.3.68.47 1.1.4h.08v4h-.08a1.7 1.7 0 0 0-1.7.6Z"/></symbol>
@@ -123,6 +125,13 @@
             <div class="step-buttons">
                 <button id="firstBtn" class="ghost icon-only" title="首步 (Ctrl+F / Home)" aria-label="首步"><svg class="icon" aria-hidden="true"><use href="#i-first"/></svg></button>
                 <button id="prevBtn" class="ghost icon-only" title="上一步 (Ctrl+P / 左方向键)" aria-label="上一步"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button>
+                <button id="playBtn" class="ghost icon-only" title="自动播放" aria-label="自动播放" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></button>
+                <select id="playSpeed" aria-label="自动播放速度" title="自动播放速度">
+                    <option value="0.5">0.5×</option>
+                    <option value="1" selected>1×</option>
+                    <option value="1.5">1.5×</option>
+                    <option value="2">2×</option>
+                </select>
                 <button id="nextBtn" class="ghost icon-only" title="下一步 (Ctrl+N / 右方向键 / 空格)" aria-label="下一步"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
                 <button id="lastBtn" class="ghost icon-only" title="末步 (Ctrl+L / End)" aria-label="末步"><svg class="icon" aria-hidden="true"><use href="#i-last"/></svg></button>
             </div>
@@ -242,6 +251,7 @@
 <script>window.DS_SAMPLES = [];</script>
 <script src="js/model.js"></script>
 <script src="js/infer.js"></script>
+<script src="js/scene_projection.js"></script>
 <script src="js/layouts.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/highlight.js"></script>

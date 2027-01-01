@@ -1,0 +1,17 @@
+{
+  "language": "cpp",
+  "backend": "fixture",
+  "steps": [{
+    "stepIndex": 0,
+    "event": "line",
+    "line": 1,
+    "function": "main",
+    "frames": [{"frameId":"f0","function":"main","line":1,"locals":[
+      {"name":"p","type":"int*","value":{"kind":"ref","display":"p","refId":"o1"}}
+    ]}],
+    "objects": [{"id":"o1","typeName":"int*","elements":[{"key":"*","role":"","value":{"kind":"int","display":"42"}}],"edges":[],"kindHint":"","truncated":false,"totalSize":1}],
+    "addedIds": [], "removedIds": [], "changedIds": [], "stdoutDelta": "", "diagnostic": ""
+  }],
+  "diagnostics": [],
+  "stdoutFull": ""
+}

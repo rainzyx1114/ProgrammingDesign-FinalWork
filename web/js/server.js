@@ -52,6 +52,7 @@ async function run() {
         return;
     }
     running = true;
+    if (opts.onRunState) opts.onRunState(true);
     DS.ui.setBusy(btn, true);
     opts.setStatus("运行中……（代码以当前用户权限在本机执行，没有沙箱）", 120000);
     try {
@@ -80,6 +81,7 @@ async function run() {
     } finally {
         running = false;
         DS.ui.setBusy(btn, false);
+        if (opts.onRunState) opts.onRunState(false);
     }
 }
 

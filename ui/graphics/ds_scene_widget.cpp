@@ -72,9 +72,11 @@ DsSceneWidget::DsSceneWidget(QWidget* parent) : QWidget(parent)
     m_animateBox->setAccessibleName(QString::fromUtf8("启用数据结构步进动画"));
     viewBar->addWidget(m_animateBox);
 
-    auto* exportButton = new QPushButton(QString::fromUtf8("导出 PNG"), this);
-    connect(exportButton, &QPushButton::clicked, this, [this]() {
-        if (m_current.objects.empty()) {
+    m_exportButton = new QPushButton(QString::fromUtf8("导出 PNG"), this);
+    m_exportButton->setEnabled(false);
+    connect(m_exportButton, &QPushButton::clicked, this, [this]() {
+        emit playbackInterruptRequested();
+        if (!m_projection.hasVisibleScene) {
             QMessageBox::warning(this, QString::fromUtf8("导出失败"),
                                  QString::fromUtf8("当前没有可导出的图形"));
             return;
@@ -86,7 +88,7 @@ DsSceneWidget::DsSceneWidget(QWidget* parent) : QWidget(parent)
         QString error;
         if (!exportPng(path, &error)) QMessageBox::warning(this, QString::fromUtf8("导出失败"), error);
     });
-    viewBar->addWidget(exportButton);
+    viewBar->addWidget(m_exportButton);
     viewBar->addStretch(1);
     auto* zoomHint = new QLabel(QString::fromUtf8("滚轮缩放 · 拖拽平移"), this);
     zoomHint->setProperty("variant", "secondaryText");
@@ -115,6 +117,7 @@ DsSceneWidget::DsSceneWidget(QWidget* parent) : QWidget(parent)
         const QString id = m_objectCombo->currentData().toString();
         const QString kind = m_kindCombo->currentData().toString();
         if (id.isEmpty() || kind.isEmpty()) return;
+        emit playbackInterruptRequested();
         m_overrides[id.toStdString()] = kind.toStdString();
         renderCurrent(false);
     });
@@ -133,7 +136,7 @@ DsSceneWidget::DsSceneWidget(QWidget* parent) : QWidget(parent)
     m_view->setRenderHint(QPainter::Antialiasing, true);
     m_view->setDragMode(QGraphicsView::ScrollHandDrag);
     m_view->setTransformationAnchor(QGraphicsView::AnchorUnderMouse);
-    m_view->setBackgroundBrush(QColor("#F8FAFC"));
+    m_view->setBackgroundBrush(Theme::sceneBackground());
     m_view->setFrameShape(QFrame::NoFrame);
     m_view->setAccessibleName(QString::fromUtf8("数据结构画布"));
     outer->addWidget(m_view, 1);
@@ -161,11 +164,14 @@ void DsSceneWidget::reset()
 {
     m_current = TStep{};
     m_overrides.clear();
-    m_builder.rebuild(&m_scene, m_current);
+    m_projection = sceneproj::projectStep(m_current);
+    m_builder.rebuild(&m_scene, m_current, m_projection);
     m_lastApplied = -1;
     m_autoFit = true;
     m_notice->setVisible(false);
+    m_exportButton->setEnabled(false);
     refreshObjectCombo();
+    m_hint->setText(QString::fromUtf8("运行代码后，这里会画出当前的数据结构"));
     m_hint->setVisible(true);
     m_hint->resize(m_view->size());
 }
@@ -181,15 +187,15 @@ void DsSceneWidget::applyStep(const TStep& step)
 
 void DsSceneWidget::renderCurrent(bool animate)
 {
-    m_builder.setOverrides(m_overrides);
     infer::annotateStep(m_current, m_overrides);
+    m_projection = sceneproj::projectStep(m_current, m_overrides);
 
-    if (!animate || !m_builder.applyDiff(&m_scene, m_current, animate))
-        m_builder.rebuild(&m_scene, m_current);
+    if (!animate || !m_builder.applyDiff(&m_scene, m_current, animate, m_projection))
+        m_builder.rebuild(&m_scene, m_current, m_projection);
     if (m_autoFit) fitToWindow();
 
     QStringList guesses;
-    for (const auto& g : infer::groupStep(m_current, m_overrides)) {
+    for (const auto& g : m_projection.visibleGroups) {
         if (g.confidence >= infer::kConfidenceThreshold) continue;
         guesses << QString::fromUtf8("推断（%1，置信度 %2）：%3")
                        .arg(QString::fromStdString(g.rootId))
@@ -200,7 +206,10 @@ void DsSceneWidget::renderCurrent(bool animate)
     m_notice->setVisible(!guesses.isEmpty());
 
     refreshObjectCombo();
-    m_hint->setVisible(m_current.objects.empty());
+    m_exportButton->setEnabled(m_projection.hasVisibleScene);
+    m_hint->setVisible(!m_projection.hasVisibleScene);
+    if (!m_projection.hasVisibleScene)
+        m_hint->setText(QString::fromUtf8("此步没有可展示的数据结构；普通变量请查看执行视图"));
     m_hint->resize(m_view->size());
 }
 
@@ -211,7 +220,7 @@ void DsSceneWidget::refreshObjectCombo()
     m_objectCombo->clear();
     // One entry per inferred structure, not per object: an override applies to a
     // group root, so offering its member nodes would silently do nothing.
-    for (const auto& g : infer::groupStep(m_current, m_overrides)) {
+    for (const auto& g : m_projection.visibleGroups) {
         const TObject* root = m_current.findObject(g.rootId);
         if (!root) continue;
         const QString id = QString::fromStdString(g.rootId);
@@ -232,7 +241,7 @@ void DsSceneWidget::syncKindCombo()
 {
     const QString id = m_objectCombo->currentData().toString();
     if (id.isEmpty()) return;
-    for (const auto& g : infer::groupStep(m_current, m_overrides)) {
+    for (const auto& g : m_projection.visibleGroups) {
         if (g.rootId != id.toStdString()) continue;
         m_kindCombo->blockSignals(true);
         m_kindCombo->setCurrentIndex(m_kindCombo->findData(QString::fromStdString(g.kind)));
@@ -255,18 +264,25 @@ void DsSceneWidget::fitToWindow()
 
 bool DsSceneWidget::exportPng(const QString& path, QString* error)
 {
+    if (!m_projection.hasVisibleScene) {
+        if (error) *error = QString::fromUtf8("当前没有可导出的图形");
+        return false;
+    }
+    m_builder.finish();
     const QRectF rect = m_scene.sceneRect();
-    if (m_current.objects.empty() || rect.isEmpty()) {
+    if (rect.isEmpty()) {
         if (error) *error = QString::fromUtf8("当前没有可导出的图形");
         return false;
     }
     const qreal scale = 2.0;
     QImage image((rect.size() * scale).toSize(), QImage::Format_ARGB32);
     image.fill(Qt::white);
+    m_builder.setLightExport(true);
     QPainter painter(&image);
     painter.setRenderHint(QPainter::Antialiasing, true);
     m_scene.render(&painter, QRectF(), rect);
     painter.end();
+    m_builder.setLightExport(false);
     if (image.save(path)) return true;
     if (error) *error = QString::fromUtf8("无法写入文件：") + path;
     return false;

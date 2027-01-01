@@ -44,5 +44,6 @@ void testMarkdown();
 void testAiContext();
 void testProcessRunner();
 void testBackendSupport();
+void testSceneProjection();
 
 #endif  // DS_TEST_HARNESS_H

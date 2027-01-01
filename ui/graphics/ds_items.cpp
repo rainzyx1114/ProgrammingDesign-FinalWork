@@ -7,7 +7,44 @@
 #include <QPainter>
 #include <QPen>
 #include <QPolygonF>
-#include <QTimer>
+
+namespace {
+
+bool g_lightExport = false;
+
+QColor mixColor(const QColor& from, const QColor& to, qreal t)
+{
+    return QColor::fromRgbF(from.redF() + (to.redF() - from.redF()) * t,
+                            from.greenF() + (to.greenF() - from.greenF()) * t,
+                            from.blueF() + (to.blueF() - from.blueF()) * t);
+}
+
+QColor edgeColor(const QString& kind, bool light)
+{
+    if (kind == QLatin1String("next")) return QColor(light ? "#2563EB" : "#60A5FA");
+    if (kind == QLatin1String("left") || kind == QLatin1String("right"))
+        return QColor(light ? "#059669" : "#34D399");
+    if (kind == QLatin1String("entry")) return QColor(light ? "#8B5CF6" : "#A78BFA");
+    if (kind == QLatin1String("prev")) return QColor(light ? "#D97706" : "#FBBF24");
+    if (kind == QLatin1String("adj")) return QColor(light ? "#0284C7" : "#38BDF8");
+    return QColor(light ? "#64748B" : "#A4B0C2");
+}
+
+}  // namespace
+
+namespace dsitems {
+
+void setLightExport(bool light)
+{
+    g_lightExport = light;
+}
+
+QColor titleColor()
+{
+    return g_lightExport ? QColor("#334155") : Theme::text();
+}
+
+}  // namespace dsitems
 
 namespace {
 
@@ -72,13 +109,6 @@ CellItem::CellItem(const dsl::Cell& spec, QGraphicsItem* parent)
 {
     setPos(spec.pos.x, spec.pos.y);
     setZValue(1);
-    m_flashTimer = new QTimer(this);
-    m_flashTimer->setSingleShot(true);
-    m_flashTimer->setInterval(320);
-    connect(m_flashTimer, &QTimer::timeout, this, [this]() {
-        m_flash = false;
-        update();
-    });
 }
 
 QRectF CellItem::boundingRect() const
@@ -106,12 +136,10 @@ void CellItem::updateSpec(const dsl::Cell& spec)
     update();
 }
 
-void CellItem::flash()
+void CellItem::setEmphasis(qreal emphasis)
 {
-    m_flashTimer->stop();
-    m_flash = !Theme::reducedMotion();
+    m_emphasis = qBound<qreal>(0.0, emphasis, 1.0);
     update();
-    if (m_flash) m_flashTimer->start();
 }
 
 void CellItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*)
@@ -125,37 +153,39 @@ void CellItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget
 
     if (!m_caption.isEmpty()) {
         painter->setFont(smallFont);
-        painter->setPen(QColor("#6B7280"));
+        painter->setPen(g_lightExport ? QColor("#64748B") : Theme::mutedText());
         painter->drawText(QRectF(0, -dsl::kCaptionH, m_w, dsl::kCaptionH),
                           Qt::AlignHCenter | Qt::AlignVCenter,
                           elide(m_caption, m_w, smallFont));
     }
 
-    QColor fill = m_isKey ? QColor("#EDE9FE") : QColor("#FFFFFF");
-    QColor border = m_isKey ? QColor("#8B5CF6") : QColor("#94A3B8");
+    QColor fill = m_isKey ? (g_lightExport ? QColor("#EDE9FE") : Theme::sceneKeyCell())
+                          : (g_lightExport ? QColor("#FFFFFF") : Theme::sceneCell());
+    QColor border = m_isKey ? QColor(g_lightExport ? "#8B5CF6" : "#A78BFA")
+                            : (g_lightExport ? QColor("#94A3B8") : Theme::sceneBorder());
     if (m_isRef) {
-        fill = QColor("#EFF6FF");
-        border = QColor("#3B82F6");
+        fill = g_lightExport ? QColor("#EFF6FF") : Theme::sceneRefCell();
+        border = QColor(g_lightExport ? "#3B82F6" : "#60A5FA");
     }
-    if (m_flash) {
-        fill = QColor("#FEF3C7");
-        border = QColor("#F59E0B");
+    if (m_emphasis > 0.0) {
+        fill = mixColor(fill, QColor(g_lightExport ? "#FEF3C7" : "#5B4318"), m_emphasis);
+        border = mixColor(border, QColor("#F59E0B"), m_emphasis);
     }
 
     const QRectF box(0, 0, m_w, m_h);
-    painter->setPen(QPen(border, m_flash ? 2.0 : 1.2));
+    painter->setPen(QPen(border, 1.2 + 0.8 * m_emphasis));
     painter->setBrush(fill);
-    painter->drawRoundedRect(box, 5, 5);
+    painter->drawRoundedRect(box, 6, 6);
 
     painter->setFont(valueFont);
-    painter->setPen(QColor("#111827"));
+    painter->setPen(g_lightExport ? QColor("#111827") : Theme::text());
     painter->drawText(box.adjusted(4, 0, -4, 0), Qt::AlignCenter,
                       elide(m_text, m_w - 8, valueFont));
 
     const QString marker = roleMarker(m_role);
     if (!marker.isEmpty()) {
         painter->setFont(smallFont);
-        painter->setPen(QColor("#B45309"));
+        painter->setPen(QColor(g_lightExport ? "#B45309" : "#FBBF24"));
         if (m_roleRight) {
             painter->drawText(QRectF(m_w + 4, 0, dsl::kRoleW, m_h),
                               Qt::AlignLeft | Qt::AlignVCenter, marker);
@@ -171,13 +201,7 @@ EdgeItem::EdgeItem(const QString& fromId, const QString& toId, const QString& la
     : m_from(fromId), m_to(toId), m_label(label), m_kind(kind)
 {
     setZValue(0);
-    QColor color = kind == QLatin1String("next") ? QColor("#2563EB") : QColor("#9CA3AF");
-    if (kind == QLatin1String("left") || kind == QLatin1String("right")) color = QColor("#059669");
-    if (kind == QLatin1String("entry")) color = QColor("#8B5CF6");
-    if (kind == QLatin1String("prev")) color = QColor("#F59E0B");
-    if (kind == QLatin1String("adj")) color = QColor("#0EA5E9");
-    m_color = color;
-    setPen(QPen(color, 1.6));
+    setPen(QPen(edgeColor(kind, false), 1.6));
     setBrush(Qt::NoBrush);
 }
 
@@ -186,11 +210,14 @@ QRectF EdgeItem::boundingRect() const
     return QGraphicsPathItem::boundingRect().adjusted(-8, -8, 8, 8);
 }
 
-void EdgeItem::paint(QPainter* painter, const QStyleOptionGraphicsItem* option, QWidget* widget)
+void EdgeItem::paint(QPainter* painter, const QStyleOptionGraphicsItem*, QWidget*)
 {
-    QGraphicsPathItem::paint(painter, option, widget);
+    const QColor color = edgeColor(m_kind, g_lightExport);
+    painter->setPen(QPen(color, 1.6));
+    painter->setBrush(Qt::NoBrush);
+    painter->drawPath(path());
     painter->setPen(Qt::NoPen);
-    painter->setBrush(m_color);
+    painter->setBrush(color);
     painter->drawPath(m_head);
 }
 

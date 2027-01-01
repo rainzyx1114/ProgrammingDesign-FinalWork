@@ -26,6 +26,11 @@ QColor dangerSurface();
 QColor warningSurface();
 QColor primarySurface();
 QColor successSurface();
+QColor sceneBackground();
+QColor sceneCell();
+QColor sceneKeyCell();
+QColor sceneRefCell();
+QColor sceneBorder();
 
 void install(QApplication &app);
 bool reducedMotion();

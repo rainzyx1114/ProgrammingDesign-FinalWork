@@ -6,8 +6,7 @@
 "use strict";
 const { ck, ek, role, isRef, targetId, findObject } = global.DS;
 const { kTitleH, kObjectGap } = { kTitleH: 34.0, kObjectGap: 26.0 };
-const kTransitionMs = 180;
-const kFlashMs = 320;
+const kTransitionMs = 220;
 const { kCaptionH, kRoleH, kRoleW } = global.DS.layouts;
 
 const KIND_LABELS = {
@@ -102,15 +101,17 @@ function objectTitle(obj, group) {
 }
 
 // --- computeTarget, ported from SceneBuilder::computeTarget ----------------
-function computeTarget(step, overrides, measureTitle) {
+function computeTarget(step, overrides, measureTitle, projection = null) {
     const target = { titles: [], cells: [], links: [], laneX: 0.0, bounds: null };
     const anchor = new Map();
     const cellIds = new Set();
     const drawn = new Set();
     let y = 0.0;
     let maxWidth = 0.0;
+    const visibleGroups = projection ? projection.visibleGroups :
+        global.DS.sceneProjection.projectStep(step, overrides).visibleGroups;
 
-    for (const group of global.DS.infer.groupStep(step, overrides)) {
+    for (const group of visibleGroups) {
         const root = findObject(step, group.rootId);
         if (!root) continue;
         const layout = global.DS.layouts.layoutGroup(step, group);
@@ -195,11 +196,6 @@ function svgEl(tag, attrs) {
     for (const k in attrs) el.setAttribute(k, attrs[k]);
     return el;
 }
-
-const EDGE_COLORS = {
-    next: "#2563EB", left: "#059669", right: "#059669", entry: "#8B5CF6",
-    prev: "#F59E0B", adj: "#0EA5E9", ref: "#9CA3AF"
-};
 
 function rimPoint(box, toward) {
     const c = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
@@ -298,7 +294,7 @@ class SceneView {
         this.svg.append(this.gEdges, this.gCells, this.gTitles);
         container.appendChild(this.svg);
 
-        this.cells = new Map();   // id -> {g, rect, value, caption, roleText, spec, x, y, opacity}
+        this.cells = new Map();
         this.titles = new Map();
         this.edges = [];
         this.lastStep = -1;
@@ -308,16 +304,7 @@ class SceneView {
         this.anim = null;
         this.onUserAdjust = null;
         this._bindNavigation();
-        document.addEventListener("ds:motionchange", () => {
-            this._stopAnim();
-            if (global.DS.ui && !global.DS.ui.motionAllowed()) {
-                for (const item of this.cells.values()) {
-                    clearTimeout(item.flashTimer);
-                    item.flashing = false;
-                    this._paintCell(item);
-                }
-            }
-        });
+        document.addEventListener("ds:motionchange", () => this._stopAnim());
         this.applyView();
     }
 
@@ -374,21 +361,27 @@ class SceneView {
     _makeCell(spec) {
         const g = svgEl("g", {});
         const caption = svgEl("text", {
-            "text-anchor": "middle", "dominant-baseline": "central",
-            fill: "#6B7280", "font-size": "10", "font-family": "system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif"
+            class: "ds-caption", "text-anchor": "middle", "dominant-baseline": "central",
+            "font-size": "10", "font-family": "system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif"
         });
-        const rect = svgEl("rect", { rx: 5, ry: 5, "stroke-width": 1.2 });
+        const rect = svgEl("rect", { rx: 6, ry: 6, "stroke-width": 1.2 });
+        const change = svgEl("rect", {
+            class: "ds-change", rx: 6, ry: 6, "stroke-width": 2.0, opacity: 0
+        });
         const value = svgEl("text", {
-            "text-anchor": "middle", "dominant-baseline": "central",
-            fill: "#111827", "font-size": "13.3", "font-family": "system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif"
+            class: "ds-value", "text-anchor": "middle", "dominant-baseline": "central",
+            "font-size": "13.3", "font-family": "system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif"
         });
         const roleText = svgEl("text", {
-            "dominant-baseline": "central",
-            fill: "#B45309", "font-size": "10", "font-family": "system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif"
+            class: "ds-role", "dominant-baseline": "central",
+            "font-size": "10", "font-family": "system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif"
         });
-        g.append(caption, rect, value, roleText);
+        g.append(caption, rect, change, value, roleText);
         this.gCells.appendChild(g);
-        const item = { g, rect, value, caption, roleText, spec, x: spec.pos.x, y: spec.pos.y, opacity: 1, flashTimer: 0 };
+        const item = {
+            g, rect, change, value, caption, roleText, spec,
+            x: spec.pos.x, y: spec.pos.y, opacity: 1, emphasis: 0
+        };
         this._paintCell(item);
         this._placeCell(item);
         return item;
@@ -396,15 +389,14 @@ class SceneView {
 
     _paintCell(item) {
         const s = item.spec;
-        let fill = s.isKey ? "#EDE9FE" : "#FFFFFF";
-        let border = s.isKey ? "#8B5CF6" : "#94A3B8";
-        if (s.isRef) { fill = "#EFF6FF"; border = "#3B82F6"; }
-        if (item.flashing) { fill = "#FEF3C7"; border = "#F59E0B"; }
+        const classes = ["ds-cell"];
+        if (s.isKey) classes.push("key");
+        if (s.isRef) classes.push("ref");
+        item.rect.setAttribute("class", classes.join(" "));
         item.rect.setAttribute("width", s.width);
         item.rect.setAttribute("height", s.height);
-        item.rect.setAttribute("fill", fill);
-        item.rect.setAttribute("stroke", border);
-        item.rect.setAttribute("stroke-width", item.flashing ? 2.0 : 1.2);
+        item.change.setAttribute("width", s.width);
+        item.change.setAttribute("height", s.height);
 
         item.value.setAttribute("x", s.width / 2);
         item.value.setAttribute("y", s.height / 2);
@@ -440,21 +432,7 @@ class SceneView {
     _placeCell(item) {
         item.g.setAttribute("transform", `translate(${item.x},${item.y})`);
         item.g.setAttribute("opacity", item.opacity);
-    }
-
-    _flash(item) {
-        if (global.DS.ui && !global.DS.ui.motionAllowed()) {
-            item.flashing = false;
-            this._paintCell(item);
-            return;
-        }
-        item.flashing = true;
-        this._paintCell(item);
-        clearTimeout(item.flashTimer);
-        item.flashTimer = setTimeout(() => {
-            item.flashing = false;
-            this._paintCell(item);
-        }, kFlashMs);
+        item.change.setAttribute("opacity", item.emphasis);
     }
 
     _cellRect(item) {
@@ -462,143 +440,257 @@ class SceneView {
     }
 
     // --- edges -----------------------------------------------------------------
-    _rebuildEdges(links, laneX) {
-        for (const e of this.edges) e.g.remove();
-        this.edges = [];
+    _rebuildEdges(links, laneX, animate) {
+        const keyOf = (link) => `${link.from}>${link.to}:${link.kind}`;
+        const wanted = new Set(links.filter((l) => this.cells.has(l.from) && this.cells.has(l.to)).map(keyOf));
+        const kept = [];
+        const existing = new Set();
+        const edgeFades = [];
+        const dyingEdges = [];
+        for (const edge of this.edges) {
+            const key = keyOf(edge);
+            if (!wanted.has(key)) {
+                dyingEdges.push(edge);
+                continue;
+            }
+            existing.add(key);
+            kept.push(edge);
+            if (animate) edgeFades.push({ item: edge, from: edge.opacity, to: 1 });
+        }
+        this.edges = kept;
         this.laneX = laneX;
-        for (const l of links) {
-            if (!this.cells.has(l.from) || !this.cells.has(l.to)) continue;
-            const color = EDGE_COLORS[l.kind] || "#9CA3AF";
+
+        for (const link of links) {
+            if (!this.cells.has(link.from) || !this.cells.has(link.to)) continue;
+            const key = keyOf(link);
+            if (existing.has(key)) continue;
             const g = svgEl("g", {});
-            const path = svgEl("path", { fill: "none", stroke: color, "stroke-width": 1.6 });
-            const head = svgEl("polygon", { fill: color, stroke: "none" });
+            const path = svgEl("path", {
+                class: `ds-edge edge-${link.kind}`, fill: "none", "stroke-width": 1.6
+            });
+            const head = svgEl("polygon", {
+                class: `ds-edge-head edge-${link.kind}-head`, stroke: "none"
+            });
             g.append(path, head);
             this.gEdges.appendChild(g);
-            this.edges.push({ g, path, head, from: l.from, to: l.to, kind: l.kind });
+            const edge = {
+                g, path, head, from: link.from, to: link.to, kind: link.kind,
+                opacity: animate ? 0 : 1
+            };
+            g.setAttribute("opacity", edge.opacity);
+            this.edges.push(edge);
+            if (animate) edgeFades.push({ item: edge, from: 0, to: 1 });
         }
-        this._updateEdgePaths();
+        return { edgeFades, dyingEdges };
     }
 
-    _updateEdgePaths() {
-        for (const e of this.edges) {
-            const from = this.cells.get(e.from);
-            const to = this.cells.get(e.to);
-            if (!from || !to) continue;
-            const p = edgePath(this._cellRect(from), this._cellRect(to), e.kind, this.laneX);
-            e.path.setAttribute("d", p.d);
-            e.head.setAttribute("points", p.head);
-        }
+    _placeEdge(edge, opacity) {
+        edge.opacity = opacity;
+        edge.g.setAttribute("opacity", opacity);
     }
 
-    _syncTitles(titles) {
+    _updateEdgePaths(transition = null) {
+        const cellFor = (id) => {
+            const active = this.cells.get(id);
+            if (active) return active;
+            return transition ? transition.dying.find((item) => item.spec.id === id) : null;
+        };
+        const update = (edge) => {
+            const from = cellFor(edge.from);
+            const to = cellFor(edge.to);
+            if (!from || !to) return;
+            const p = edgePath(this._cellRect(from), this._cellRect(to), edge.kind, this.laneX);
+            edge.path.setAttribute("d", p.d);
+            edge.head.setAttribute("points", p.head);
+        };
+        for (const edge of this.edges) update(edge);
+        if (transition) for (const edge of transition.dyingEdges) update(edge);
+    }
+
+    _placeTitle(item) {
+        item.el.setAttribute("x", item.x);
+        item.el.setAttribute("y", item.y);
+        item.el.setAttribute("opacity", item.opacity);
+    }
+
+    _syncTitles(titles, animate) {
         const wanted = new Set();
+        const titleMoves = [];
+        const dyingTitles = [];
         for (const t of titles) {
             wanted.add(t.id);
             let item = this.titles.get(t.id);
             if (!item) {
-                item = svgEl("text", {
-                    fill: "#374151", "font-size": "12.7", "font-weight": "bold",
+                const el = svgEl("text", {
+                    class: "ds-title", "font-size": "12.7", "font-weight": "bold",
                     "font-family": "system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif"
                 });
-                this.gTitles.appendChild(item);
+                el.textContent = t.text;
+                this.gTitles.appendChild(el);
+                item = { el, x: t.pos.x, y: t.pos.y + 12, opacity: 1 };
                 this.titles.set(t.id, item);
+                if (animate) {
+                    item.y += 4;
+                    item.opacity = 0;
+                    this._placeTitle(item);
+                    titleMoves.push({
+                        item, from: { x: item.x, y: item.y }, to: { x: item.x, y: item.y - 4 },
+                        opacityFrom: 0, opacityTo: 1
+                    });
+                    continue;
+                }
+            } else {
+                item.el.textContent = t.text;
             }
-            item.textContent = t.text;
-            item.setAttribute("x", t.pos.x);
-            item.setAttribute("y", t.pos.y + 12);
+            const to = { x: t.pos.x, y: t.pos.y + 12 };
+            if (animate) {
+                titleMoves.push({
+                    item, from: { x: item.x, y: item.y }, to,
+                    opacityFrom: item.opacity, opacityTo: 1
+                });
+            } else {
+                item.x = to.x;
+                item.y = to.y;
+                item.opacity = 1;
+                this._placeTitle(item);
+            }
         }
         for (const [id, item] of Array.from(this.titles)) {
             if (!wanted.has(id)) {
-                item.remove();
                 this.titles.delete(id);
+                dyingTitles.push(item);
             }
         }
+        return { titleMoves, dyingTitles };
     }
 
     // --- animation ---------------------------------------------------------------
     _stopAnim() {
-        if (this.anim) {
-            cancelAnimationFrame(this.anim.raf);
-            this._finishMoves(this.anim.moves, this.anim.dying);
-            this.anim = null;
-        }
+        if (!this.anim) return;
+        const anim = this.anim;
+        cancelAnimationFrame(anim.raf);
+        this._finishTransition(anim);
+        this.anim = null;
     }
 
-    _finishMoves(moves, dying) {
-        for (const m of moves) {
+    _finishTransition(anim) {
+        for (const m of anim.moves) {
             m.item.x = m.to.x;
             m.item.y = m.to.y;
             m.item.opacity = m.opacityTo;
+            m.item.emphasis = m.emphasisTo;
             this._placeCell(m.item);
         }
-        for (const item of dying) {
-            item.g.remove();
-            this.cells.delete(item.spec.id);
+        for (const item of anim.dying) item.g.remove();
+        for (const m of anim.titleMoves) {
+            m.item.x = m.to.x;
+            m.item.y = m.to.y;
+            m.item.opacity = m.opacityTo;
+            this._placeTitle(m.item);
         }
+        for (const item of anim.dyingTitles) item.el.remove();
+        for (const fade of anim.edgeFades) this._placeEdge(fade.item, fade.to);
+        for (const edge of anim.dyingEdges) edge.g.remove();
         this._updateEdgePaths();
     }
 
-    _startAnim(moves, dying) {
+    _startAnim(anim) {
         if (global.DS.ui && !global.DS.ui.motionAllowed()) {
-            this._finishMoves(moves, dying);
+            this._finishTransition(anim);
             return;
         }
         const t0 = performance.now();
         const tick = (now) => {
-            if (!this.anim) return;
+            if (this.anim !== anim) return;
             const t = Math.min((now - t0) / kTransitionMs, 1.0);
             const eased = 1 - Math.pow(1 - t, 3);
-            for (const m of moves) {
+            for (const m of anim.moves) {
                 m.item.x = m.from.x + (m.to.x - m.from.x) * eased;
                 m.item.y = m.from.y + (m.to.y - m.from.y) * eased;
                 m.item.opacity = m.opacityFrom + (m.opacityTo - m.opacityFrom) * eased;
+                m.item.emphasis = m.emphasisFrom + (m.emphasisTo - m.emphasisFrom) * eased;
                 this._placeCell(m.item);
             }
-            for (const item of dying) {
+            for (const item of anim.dying) {
                 item.opacity = 1.0 - eased;
                 this._placeCell(item);
             }
-            this._updateEdgePaths();
+            for (const m of anim.titleMoves) {
+                m.item.x = m.from.x + (m.to.x - m.from.x) * eased;
+                m.item.y = m.from.y + (m.to.y - m.from.y) * eased;
+                m.item.opacity = m.opacityFrom + (m.opacityTo - m.opacityFrom) * eased;
+                this._placeTitle(m.item);
+            }
+            for (const item of anim.dyingTitles) {
+                item.opacity = 1.0 - eased;
+                this._placeTitle(item);
+            }
+            for (const fade of anim.edgeFades)
+                this._placeEdge(fade.item, fade.from + (fade.to - fade.from) * eased);
+            for (const edge of anim.dyingEdges) this._placeEdge(edge, 1.0 - eased);
+            this._updateEdgePaths(anim);
             if (t < 1.0) {
-                this.anim.raf = requestAnimationFrame(tick);
+                anim.raf = requestAnimationFrame(tick);
             } else {
-                this._finishMoves(moves, dying);
+                this._finishTransition(anim);
                 this.anim = null;
             }
         };
-        this.anim = { raf: requestAnimationFrame(tick), moves, dying };
+        this.anim = anim;
+        anim.raf = requestAnimationFrame(tick);
     }
 
     finish() { this._stopAnim(); }
 
+    exportSnapshot() {
+        this.finish();
+        const b = this.bounds;
+        const view = { x: b.x - 16, y: b.y - 16, w: b.width + 40, h: b.height + 40 };
+        const clone = this.svg.cloneNode(true);
+        clone.setAttribute("xmlns", SVG_NS);
+        clone.setAttribute("viewBox", `${view.x} ${view.y} ${view.w} ${view.h}`);
+        const style = svgEl("style", {});
+        style.textContent = `
+.ds-cell{fill:#FFFFFF;stroke:#94A3B8}.ds-cell.key{fill:#EDE9FE;stroke:#8B5CF6}
+.ds-cell.ref{fill:#EFF6FF;stroke:#3B82F6}.ds-change{display:none}
+.ds-value{fill:#111827}.ds-caption{fill:#64748B}.ds-role{fill:#B45309}.ds-title{fill:#334155}
+.ds-edge{stroke:#64748B}.ds-edge-head{fill:#64748B}
+.edge-next{stroke:#2563EB}.edge-next-head{fill:#2563EB}
+.edge-left,.edge-right{stroke:#059669}.edge-left-head,.edge-right-head{fill:#059669}
+.edge-entry{stroke:#8B5CF6}.edge-entry-head{fill:#8B5CF6}
+.edge-prev{stroke:#D97706}.edge-prev-head{fill:#D97706}
+.edge-adj{stroke:#0284C7}.edge-adj-head{fill:#0284C7}`;
+        clone.insertBefore(style, clone.firstChild);
+        return { svg: clone, view };
+    }
+
     // --- entry point -----------------------------------------------------------------
-    render(step, overrides, animate) {
+    render(step, overrides, animate, projection = null) {
         this._stopAnim();
-        const target = computeTarget(step, overrides, (t) => textWidth(t, TITLE_FONT));
+        const target = computeTarget(step, overrides, (t) => textWidth(t, TITLE_FONT), projection);
         const incremental = animate && this.lastStep >= 0 && step.stepIndex === this.lastStep + 1;
 
         if (!incremental) {
-            for (const item of this.cells.values()) {
-                clearTimeout(item.flashTimer);
-                item.g.remove();
-            }
+            for (const item of this.cells.values()) item.g.remove();
             this.cells.clear();
-            for (const item of this.titles.values()) item.remove();
+            for (const item of this.titles.values()) item.el.remove();
             this.titles.clear();
+            for (const edge of this.edges) edge.g.remove();
+            this.edges = [];
             for (const spec of target.cells) this.cells.set(spec.id, this._makeCell(spec));
-            this._syncTitles(target.titles);
-            this._rebuildEdges(target.links, target.laneX);
+            this._syncTitles(target.titles, false);
+            this._rebuildEdges(target.links, target.laneX, false);
+            this._updateEdgePaths();
         } else {
             const wanted = new Map(target.cells.map((c) => [c.id, c]));
             const dying = [];
             for (const [id, item] of Array.from(this.cells)) {
                 if (!wanted.has(id)) {
                     this.cells.delete(id);
-                    clearTimeout(item.flashTimer);
                     dying.push(item);
                 }
             }
-            this._syncTitles(target.titles);
+            const { titleMoves, dyingTitles } = this._syncTitles(target.titles, true);
             const moves = [];
             for (const spec of target.cells) {
                 const pos = { x: spec.pos.x, y: spec.pos.y };
@@ -606,19 +698,31 @@ class SceneView {
                 if (!item) {
                     item = this._makeCell(spec);
                     this.cells.set(spec.id, item);
+                    item.y = pos.y + 4;
                     item.opacity = 0;
                     this._placeCell(item);
-                    moves.push({ item, from: pos, to: pos, opacityFrom: 0, opacityTo: 1 });
+                    moves.push({
+                        item, from: { x: pos.x, y: pos.y + 4 }, to: pos,
+                        opacityFrom: 0, opacityTo: 1, emphasisFrom: 0, emphasisTo: 0
+                    });
                     continue;
                 }
                 const changed = item.spec.text !== spec.text;
                 item.spec = spec;
+                item.emphasis = changed ? 1 : 0;
                 this._paintCell(item);
-                moves.push({ item, from: { x: item.x, y: item.y }, to: pos, opacityFrom: item.opacity, opacityTo: 1 });
-                if (changed) this._flash(item);
+                this._placeCell(item);
+                moves.push({
+                    item, from: { x: item.x, y: item.y }, to: pos,
+                    opacityFrom: item.opacity, opacityTo: 1,
+                    emphasisFrom: item.emphasis, emphasisTo: 0
+                });
             }
-            this._rebuildEdges(target.links, target.laneX);
-            if (moves.length || dying.length) this._startAnim(moves, dying);
+            const { edgeFades, dyingEdges } = this._rebuildEdges(target.links, target.laneX, true);
+            const anim = { moves, dying, titleMoves, dyingTitles, edgeFades, dyingEdges, raf: 0 };
+            this._updateEdgePaths(anim);
+            if (moves.length || dying.length || titleMoves.length || dyingTitles.length ||
+                edgeFades.length || dyingEdges.length) this._startAnim(anim);
         }
 
         this.bounds = target.bounds;
@@ -628,14 +732,11 @@ class SceneView {
 
     reset() {
         this._stopAnim();
-        for (const item of this.cells.values()) {
-            clearTimeout(item.flashTimer);
-            item.g.remove();
-        }
+        for (const item of this.cells.values()) item.g.remove();
         this.cells.clear();
-        for (const item of this.titles.values()) item.remove();
+        for (const item of this.titles.values()) item.el.remove();
         this.titles.clear();
-        for (const e of this.edges) e.g.remove();
+        for (const edge of this.edges) edge.g.remove();
         this.edges = [];
         this.lastStep = -1;
     }

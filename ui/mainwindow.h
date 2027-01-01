@@ -7,6 +7,7 @@
 #include <QSplitter>
 #include <QPushButton>
 #include <QFutureWatcher>
+#include <QTimer>
 #include <memory>
 #include <string>
 #include <vector>
@@ -85,6 +86,10 @@ private:
     QComboBox *m_languageCombo = nullptr;
     QComboBox *m_backendCombo = nullptr;
     QPushButton *m_explainButton = nullptr;
+    QPushButton *m_playButton = nullptr;
+    QComboBox *m_playSpeed = nullptr;
+    QTimer m_playTimer;
+    bool m_playing = false;
     QFutureWatcher<TTrace> *m_runWatcher = nullptr;
     bool m_runInFlight = false;
 
@@ -97,6 +102,11 @@ private:
     QStringList currentDsKinds() const;
     BackendChoice selectedBackend() const;
     void updateStepControls();
+    void applyStep(int step, bool fromPlayback);
+    void togglePlayback();
+    void stopPlayback();
+    void schedulePlayback();
+    void onPlaybackTick();
     void updateExecutionArrows();
     const ToolchainConfig &tools() const { return m_session->tools(); }
 

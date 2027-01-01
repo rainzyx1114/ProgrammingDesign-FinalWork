@@ -35,7 +35,13 @@ const state = {
     edited: false,
     statusTimer: null,
     availability: null,
-    mobileReturn: "code"
+    mobileReturn: "code",
+    playing: false,
+    playTimer: null,
+    playRate: 1,
+    traceGeneration: 0,
+    running: false,
+    projection: null
 };
 
 const $ = (id) => document.getElementById(id);
@@ -188,6 +194,9 @@ function isServer() {
 
 // --- trace loading -----------------------------------------------------------
 function loadTrace(rawTrace, source, name) {
+    stopPlayback();
+    ++state.traceGeneration;
+    state.projection = null;
     const trace = DS.normalizeTrace(rawTrace);
     state.trace = trace;
     state.source = source || "";
@@ -249,7 +258,8 @@ function updateEditMode() {
 }
 
 // --- navigation ---------------------------------------------------------------
-function goTo(i, animate) {
+function goTo(i, animate, fromPlayback = false) {
+    if (!fromPlayback) stopPlayback();
     const trace = state.trace;
     if (!trace || trace.steps.length === 0) return;
     state.stepIndex = Math.max(0, Math.min(i, trace.steps.length - 1));
@@ -261,23 +271,78 @@ function currentStep() {
     return state.trace && state.trace.steps.length ? state.trace.steps[state.stepIndex] : null;
 }
 
+function stopPlayback() {
+    clearTimeout(state.playTimer);
+    state.playTimer = null;
+    const wasPlaying = state.playing;
+    state.playing = false;
+    if (wasPlaying) updateNavigation();
+}
+
+function schedulePlayback() {
+    clearTimeout(state.playTimer);
+    if (!state.playing) return;
+    const generation = state.traceGeneration;
+    state.playTimer = setTimeout(() => {
+        state.playTimer = null;
+        const count = state.trace ? state.trace.steps.length : 0;
+        if (!state.playing || generation !== state.traceGeneration || state.running || count < 2) return;
+        if (state.stepIndex + 1 >= count) {
+            stopPlayback();
+            return;
+        }
+        goTo(state.stepIndex + 1, true, true);
+        if (state.stepIndex + 1 >= count) stopPlayback();
+        else schedulePlayback();
+    }, 900 / state.playRate);
+}
+
+function togglePlayback() {
+    const count = state.trace ? state.trace.steps.length : 0;
+    if (state.running || count < 2) return;
+    if (state.playing) {
+        stopPlayback();
+        return;
+    }
+    if (state.stepIndex >= count - 1) goTo(0, false, true);
+    state.playing = true;
+    updateNavigation();
+    schedulePlayback();
+}
+
+function setRunState(running) {
+    state.running = running;
+    if (running) stopPlayback();
+    updateNavigation();
+}
+
 function updateNavigation() {
     const count = state.trace ? state.trace.steps.length : 0;
     const hasSteps = count > 0;
+    const atEnd = hasSteps && state.stepIndex >= count - 1;
     $("firstBtn").disabled = !hasSteps || state.stepIndex === 0;
     $("prevBtn").disabled = !hasSteps || state.stepIndex === 0;
-    $("nextBtn").disabled = !hasSteps || state.stepIndex >= count - 1;
-    $("lastBtn").disabled = !hasSteps || state.stepIndex >= count - 1;
+    $("nextBtn").disabled = !hasSteps || atEnd;
+    $("lastBtn").disabled = !hasSteps || atEnd;
     $("slider").disabled = !hasSteps;
     $("slider").setAttribute("aria-valuetext", hasSteps ? `第 ${state.stepIndex + 1} 步，共 ${count} 步` : "无执行步骤");
-    $("pngBtn").disabled = !currentStep() || currentStep().objects.length === 0;
+    $("pngBtn").disabled = !state.projection || !state.projection.hasVisibleScene;
+    $("playBtn").disabled = state.running || count < 2;
+    $("playSpeed").disabled = state.running || count < 2;
+    $("playBtn").setAttribute("aria-pressed", state.playing ? "true" : "false");
+    const playLabel = state.playing ? "暂停自动播放" : atEnd ? "从首步重新播放" : "自动播放";
+    $("playBtn").setAttribute("aria-label", playLabel);
+    $("playBtn").title = playLabel;
+    $("playBtn").querySelector("use").setAttribute("href",
+        state.playing ? "#i-pause" : atEnd ? "#i-replay" : "#i-play");
 }
 
 function renderStep(animate) {
     const trace = state.trace;
     const step = trace.steps[state.stepIndex];
     DS.infer.annotateStep(step, state.overrides);
-    state.scene.render(step, state.overrides, animate && motionAllowed());
+    state.projection = DS.sceneProjection.projectStep(step, state.overrides);
+    state.scene.render(step, state.overrides, animate && motionAllowed(), state.projection);
     if (state.autoFit && $("structTab").classList.contains("active")) state.scene.fitToWindow();
 
     $("stepLabel").textContent =
@@ -285,8 +350,9 @@ function renderStep(animate) {
         ` · ${EVENT_LABELS[step.event] || step.event}` +
         (step.function ? ` · ${step.function}` : "") +
         (step.line > 0 ? ` · 第 ${step.line} 行` : "");
-    $("emptyHint").style.display = step.objects.length ? "none" : "";
-    if (!step.objects.length) $("emptyHint").textContent = "此步没有可见对象（只有标量局部变量）。";
+    $("emptyHint").style.display = state.projection.hasVisibleScene ? "none" : "";
+    if (!state.projection.hasVisibleScene)
+        $("emptyHint").textContent = "此步没有可展示的数据结构；普通变量请查看执行视图。";
 
     const next = trace.steps[state.stepIndex + 1];
     DS.editor.setMarkers({
@@ -305,7 +371,8 @@ function renderStep(animate) {
 
 function renderNotice(step) {
     const guesses = [];
-    for (const g of DS.infer.groupStep(step, state.overrides)) {
+    const groups = state.projection ? state.projection.visibleGroups : [];
+    for (const g of groups) {
         if (g.confidence >= DS.infer.kConfidenceThreshold) continue;
         guesses.push(`推断（${g.rootId}，置信度 ${g.confidence.toFixed(1)}）：${g.explanation}`);
     }
@@ -419,7 +486,7 @@ function refreshOverrideUi(step) {
         renderExplanation(null);
         return;
     }
-    const groups = DS.infer.groupStep(step, state.overrides);
+    const groups = state.projection ? state.projection.visibleGroups : [];
     for (const g of groups) {
         const root = DS.findObject(step, g.rootId);
         if (!root) continue;
@@ -436,10 +503,9 @@ function refreshOverrideUi(step) {
 }
 
 function syncKindCombo() {
-    const step = currentStep();
-    if (!step) return;
+    if (!currentStep() || !state.projection) return;
     const id = $("objectCombo").value;
-    const g = DS.infer.groupStep(step, state.overrides).find((g) => g.rootId === id);
+    const g = state.projection.visibleGroups.find((g) => g.rootId === id);
     if (g) $("kindCombo").value = g.kind;
 }
 
@@ -450,7 +516,7 @@ function renderExplanation(step) {
         return;
     }
     const id = $("objectCombo").value;
-    const g = DS.infer.groupStep(step, state.overrides).find((g) => g.rootId === id);
+    const g = state.projection ? state.projection.visibleGroups.find((g) => g.rootId === id) : null;
     if (!g) {
         el.innerHTML = '<span class="muted">（此步没有可解释的结构）</span>';
         return;
@@ -470,6 +536,7 @@ function renderExplanation(step) {
 }
 
 function onOverrideChange() {
+    stopPlayback();
     const id = $("objectCombo").value;
     const kind = $("kindCombo").value;
     if (!id || !kind) return;
@@ -480,15 +547,13 @@ function onOverrideChange() {
 
 // --- PNG export ------------------------------------------------------------------
 function exportPng() {
-    if (!currentStep() || currentStep().objects.length === 0) return;
+    stopPlayback();
+    if (!state.projection || !state.projection.hasVisibleScene) return;
     const button = $("pngBtn");
+    const stepNumber = state.stepIndex + 1;
     setBusy(button, true);
-    state.scene.finish();
-    const svg = state.scene.svg;
-    const vb = Object.assign({}, state.scene.view);
+    const { svg: clone, view: vb } = state.scene.exportSnapshot();
     const scale = 2;
-    const clone = svg.cloneNode(true);
-    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     clone.setAttribute("width", vb.w * scale);
     clone.setAttribute("height", vb.h * scale);
     const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
@@ -509,7 +574,7 @@ function exportPng() {
         canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
         URL.revokeObjectURL(url);
         const a = document.createElement("a");
-        a.download = `ds_step_${state.stepIndex + 1}.png`;
+        a.download = `ds_step_${stepNumber}.png`;
         a.href = canvas.toDataURL("image/png");
         a.click();
         setBusy(button, false);
@@ -544,6 +609,7 @@ function initSamples() {
     sel.addEventListener("change", async () => {
         const v = sel.value;
         if (v.startsWith("ex:")) {
+            stopPlayback();
             const rel = v.slice(3);
             try {
                 const res = await fetch("/api/example?rel=" + encodeURIComponent(rel));
@@ -771,6 +837,12 @@ function init() {
     DS.kb.ensureLoaded().then(() => { if (state.trace) renderDiagnostics(); });
 
     $("slider").addEventListener("input", () => goTo(Number($("slider").value), true));
+    $("playBtn").addEventListener("click", togglePlayback);
+    $("playSpeed").addEventListener("change", () => {
+        state.playRate = Number($("playSpeed").value) || 1;
+        if (state.playing) schedulePlayback();
+    });
+    state.playRate = Number($("playSpeed").value) || 1;
     $("firstBtn").addEventListener("click", () => goTo(0, false));
     $("lastBtn").addEventListener("click", () => goTo(state.trace ? state.trace.steps.length - 1 : 0, false));
     $("prevBtn").addEventListener("click", () => {
@@ -866,10 +938,11 @@ function init() {
     }
     switchTab("exec");
     updateNavigation();
-    DS.server.init({ loadTrace, setStatus, onHealth });
+    DS.server.init({ loadTrace, setStatus, onHealth, onRunState: setRunState });
 }
 
 document.addEventListener("DOMContentLoaded", init);
 
-global.DS.app = { state, loadTrace, loadTraceText, goTo, exportPng, setStatus, applyConfig, setMobilePane };
+global.DS.app = { state, loadTrace, loadTraceText, goTo, exportPng, setStatus, applyConfig,
+    setMobilePane, togglePlayback, stopPlayback };
 })(typeof globalThis !== "undefined" ? globalThis : this);

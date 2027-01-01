@@ -1,0 +1,18 @@
+{
+  "trace": {
+    "language": "cpp",
+    "backend": "fixture",
+    "steps": [{
+      "stepIndex": 0,
+      "event": "line",
+      "line": 1,
+      "function": "main",
+      "frames": [],
+      "objects": [{"id":"o1","typeName":"int*","elements":[{"key":"*","role":"","value":{"kind":"int","display":"42"}}],"edges":[],"kindHint":"","truncated":false,"totalSize":1}],
+      "addedIds": [], "removedIds": [], "changedIds": [], "stdoutDelta": "", "diagnostic": ""
+    }],
+    "diagnostics": [],
+    "stdoutFull": ""
+  },
+  "overrides": {"o1": "array"}
+}

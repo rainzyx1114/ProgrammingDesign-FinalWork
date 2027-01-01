@@ -18,6 +18,7 @@ int main(int argc, char** argv)
     testAiContext();
     testProcessRunner();
     testBackendSupport();
+    testSceneProjection();
 
     std::printf("unit: %d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;

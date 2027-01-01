@@ -1,0 +1,33 @@
+{
+  "language": "cpp",
+  "backend": "fixture",
+  "steps": [{
+    "stepIndex": 0,
+    "event": "line",
+    "line": 1,
+    "function": "main",
+    "frames": [{"frameId":"f0","function":"main","line":1,"locals":[
+      {"name":"p","type":"int*","value":{"kind":"ref","display":"p","refId":"o1"}}
+    ]}],
+    "objects": [
+      {"id":"o1","typeName":"int*","elements":[{"key":"*","role":"","value":{"kind":"int","display":"42"}}],"edges":[],"kindHint":"","truncated":false,"totalSize":1},
+      {"id":"o2","typeName":"double *","elements":[{"key":"*","role":"","value":{"kind":"float","display":"3.5"}}],"edges":[],"kindHint":"","truncated":false,"totalSize":1},
+      {"id":"o3","typeName":"Holder","elements":[{"key":"ptr","role":"","value":{"kind":"ref","display":"ptr","refId":"o2"}}],"edges":[],"kindHint":"","truncated":false,"totalSize":0},
+      {"id":"o4","typeName":"Point","elements":[{"key":"x","role":"","value":{"kind":"int","display":"3"}},{"key":"y","role":"","value":{"kind":"int","display":"4"}}],"edges":[],"kindHint":"","truncated":false,"totalSize":0},
+      {"id":"o5","typeName":"Node","elements":[{"key":"val","role":"","value":{"kind":"int","display":"7"}},{"key":"next","role":"","value":{"kind":"none","display":"nullptr"}}],"edges":[],"kindHint":"","truncated":false,"totalSize":0},
+      {"id":"o6","typeName":"std::vector<int>","elements":[{"key":"0","role":"","value":{"kind":"int","display":"0"}},{"key":"1","role":"","value":{"kind":"int","display":"1"}}],"edges":[],"kindHint":"","truncated":false,"totalSize":2},
+      {"id":"o7","typeName":"int*","elements":[{"key":"*","role":"","value":{"kind":"unknown","display":"?"}}],"edges":[],"kindHint":"","truncated":false,"totalSize":1},
+      {"id":"o8","typeName":"int*","elements":[{"key":"*","role":"","value":{"kind":"ref","display":"o4","refId":"o4"}}],"edges":[],"kindHint":"","truncated":false,"totalSize":1},
+      {"id":"o9","typeName":"int*","elements":[{"key":"*","role":"","value":{"kind":"int","display":"9"}}],"edges":[{"fromId":"o9","toId":"o9","label":"self","kind":"ref"}],"kindHint":"","truncated":false,"totalSize":1},
+      {"id":"o10","typeName":"int*","elements":[{"key":"*","role":"","value":{"kind":"int","display":"10"}}],"edges":[],"kindHint":"array","truncated":false,"totalSize":1},
+      {"id":"o11","typeName":"int*","elements":[{"key":"*","role":"","value":{"kind":"int","display":"11"}}],"edges":[],"kindHint":"","truncated":true,"totalSize":20},
+      {"id":"o12","typeName":"int","elements":[{"key":"*","role":"","value":{"kind":"int","display":"12"}}],"edges":[],"kindHint":"","truncated":false,"totalSize":1},
+      {"id":"o13","typeName":"int*","elements":[{"key":"*","role":"","value":{"kind":"int","display":"13"}},{"key":"extra","role":"","value":{"kind":"int","display":"1"}}],"edges":[],"kindHint":"","truncated":false,"totalSize":2},
+      {"id":"o14","typeName":"int*","elements":[{"key":"*","role":"","value":{"kind":"int","display":"14"}}],"edges":[],"kindHint":"","truncated":false,"totalSize":1},
+      {"id":"o15","typeName":"EdgeHolder","elements":[],"edges":[{"fromId":"o15","toId":"o14","label":"ptr","kind":"ref"}],"kindHint":"","truncated":false,"totalSize":0}
+    ],
+    "addedIds": [], "removedIds": [], "changedIds": [], "stdoutDelta": "", "diagnostic": ""
+  }],
+  "diagnostics": [],
+  "stdoutFull": ""
+}

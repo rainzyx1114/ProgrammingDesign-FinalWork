@@ -19,10 +19,13 @@ TTrace（trace_model v2 契约）
    ▼
 infer::annotateTrace  结构推断（类型名 → 形状 → 角色）
    ▼
+完整 groupStep → presentation projection（仅场景可见性，不改 trace）
+   ▼
 ┌──────────────┬─────────────────────────┬──────────────────────────┐
 │ GUI          │ CLI                     │ Web 查看器                │
 │ toLegacyTrace│ ds_run：serializeTrace  │ 读 ds_run JSON，客户端    │
-│ → 面板/场景  │ → JSON（stdout 或文件） │ 重跑 infer+layouts → SVG  │
+│ → 面板/场景  │ → JSON（stdout 或文件） │ 重跑 infer+投影+layouts   │
+│ 播放/动画/PNG│                         │ → SVG 播放/动画/PNG       │
 └──────────────┴─────────────────────────┴──────────────────────────┘
 ```
 
@@ -43,8 +46,10 @@ infer::annotateTrace  结构推断（类型名 → 形状 → 角色）
 | Python 追踪器 | `tracers/python_tracer.py` | sys.settrace 行/调用/返回/异常事件；StdoutTee  tee 程序输出；heapq 包装打 CK_HEAP 提示；finally 必发 program_end |
 | GDB 驱动 | `tracers/ds_trace.py` | main 断点 + 用户函数断点兜底；step/next 启发式 + finish 逃逸；libstdc++ pretty-printer 注册；容器真实规模读取（_M_finish-_M_start 等）；inferior stdout 重定向到文件增量读取（CRLF 归一）；异常退出码诊断 |
 | 结构推断 | `structure_infer.cpp` | 三层：类型名映射（conf 1.0）→ 形状启发式（链 0.9 / 树 0.9 / 循环 0.6 / 矩阵 0.6 / 桶链 0.6 / 邻接表 0.5）→ 角色标注（top/front/rear/head/tail）；annotateTrace 幂等；手动改判覆盖并释放被吸收对象 |
+| 展示投影 | `ui/graphics/scene_projection.*`、`web/js/scene_projection.js` | 完整 groupStep 之后仅计算 visibleGroups、隐藏/可见对象 ID 与 hasVisibleScene；严格隐藏独立标量指针包装，保留被引用目标、普通对象与结构内部标量；不改原始 trace、推断或布局 |
 | 布局 | `ui/graphics/layouts.cpp` | 纯函数：TStep → 单元格/边/角色几何。数组网格、栈竖排、队列横排、链表节点+箭头、树分层不相交子树带、堆、map 键值对、图圆形/矩阵、哈希桶链、循环队列环。确定性、无重叠、越界检查有单元测试 |
-| 场景渲染 | `ui/graphics/ds_items/scene_builder/ds_scene_widget` | QGraphicsView 自绘（无 WebEngine）；步骤动画；PNG 导出 |
+| 场景渲染 | `ui/graphics/ds_items/scene_builder/ds_scene_widget` | QGraphicsView 自绘（无 WebEngine）；单一 220ms OutCubic progress 驱动可打断增量动画；完整 bounds、白底 2 倍 PNG 导出 |
+| 播放控制 | `ui/mainwindow.*`、`web/js/app.js` | 应用编排层各持有一个可取消 single-shot 计时器；自动 tick 复用手动步骤更新链，区分自动 tick 与用户导航；加载/运行/改判/导出使旧回调失效 |
 | 旧轨迹适配 | `trace_adapter.cpp` | 解释器 legacy trace ↔ v2 双向：值解析、帧序反转、成员扁平化、ptr→Ref 边、数字键数值排序、diff 重建 |
 | AI 接地上下文 | `ai_context_builder.cpp` | 语言/源码/后端/前序-当前-后续步/结构摘要/最近输出/诊断/≤2 条错题本；预算 <14000 字符；UTF-8 安全截断 |
 | 本地检索 | `ai_retrieval.cpp` | ASCII 词 + CJK bigram 分词、相关性打分、确定性排序；离线讲解模板兜底 |
@@ -53,7 +58,7 @@ infer::annotateTrace  结构推断（类型名 → 形状 → 角色）
 | Markdown | `knowledgebook/markdownparser.cpp` | 标题/表格/列表/代码块/引用/链接；HTML 转义；javascript:/data: 链接去活；缺图占位 |
 | 网页前端 | `web/js/*.js` | 与 Qt 全功能对齐：classic script + `DS` 命名空间。model/infer/layouts/scene 回放；markdown/notebook/retrieval/aicontext/highlight 为 C++ 同名逻辑逐行移植；editor/execview/ai/kb/settings/help 复刻桌面 GUI；app/server 编排 |
 | 网页本地服务 | `web/serve.py` | 可选、仅标准库：静态伺服 web/ + `/api/run`（ds_run）+ `/api/probe`、`/api/config`（ds_probe）+ `/api/kb/*` CRUD + `/api/ai` 服务端代理 + `/api/examples`。仅绑 127.0.0.1；argv 不经 shell；体量/枚举/containment 校验；运行与写盘串行 |
-| 布局地面真值 | `tools/layout_dump.cpp` | 复用 ds_core + layouts.cpp，对每步输出 groups/objects(含角色)/layouts 几何 JSON，作为 JS 移植的对照基准 |
+| 布局地面真值 | `tools/layout_dump.cpp` | 复用 ds_core + layouts.cpp，对每步输出 groups/objects(含角色)/layouts 几何 JSON；可选 `--projection` 独立输出展示投影，作为 JS 移植的对照基准 |
 | 逻辑地面真值 | `tools/parity_dump.cpp` | 单源复用 markdownparser/notebook_index/ai_context/ai_retrieval/code_highlighter/interpreter classViews，输出 JSON 供 parity_full 比对 |
 | 移植 parity | `tests/web/parity.mjs` + `parity_full.mjs` | Node vm 加载 web/js，逐 fixture 与 layout_dump / parity_dump 输出比对（坐标 eps 1e-6、字符串/HTML/span/顺序精确）；ctest `web_parity` / `web_parity_full` |
 
@@ -66,18 +71,24 @@ infer::annotateTrace  结构推断（类型名 → 形状 → 角色）
 - **类视图（可选 additive）**：顶层 `classViews` 仅内置解释器后端非空（继承深度/派生类/数据成员/方法签名/vtable，
   只读序列化 `visualization_data.h` 的 ClassView）；**为空时省略该键**，golden 轨迹字节不变；parse 容忍缺失。
 
-## 推断与布局的边界
+## 推断、投影与布局的边界
 
 推断只读 TTrace，不接触后端细节；布局只读推断后的 TStep，不碰 Qt 事件循环。
-两者都是纯函数，因此 `ds_tests` 能在无显示器、无工具链的环境下覆盖全部几何与推断分支。
+展示投影在完整 `groupStep()` 之后运行，只决定场景可见性；场景、空状态、低置信提示、改判列表和 PNG guard 共用同一结果。
+它不过滤执行视图、stdout、诊断、AI 上下文或原始 trace，也不修改对象契约、单元格 ID 和布局几何。
+三者都是纯函数，因此 `ds_tests` 能在无显示器、无工具链的环境下覆盖几何、推断与投影分支。
+
+播放属于应用编排层而不是布局或场景层。两端各只有一个待发计时器，自动 tick 与手动导航复用同一步骤应用链；
+用户导航、加载、运行、改判和导出会暂停，动画结束不是推进条件。场景动画可打断且不拥有步骤状态。
 
 ## 网页前端（web/）
 
 网页前端是 TTrace JSON 的**第三个消费端**（GUI、ds_run 之外），与 Qt 桌面**全功能对齐**。它不引入新的轨迹契约：
 `ds_run` 输出的 JSON 已含 annotateTrace 的 kind/explanation/confidence/alternatives/roles，
 但**分组（members/variant）与布局几何不序列化**——渲染端在绘制时自行重跑推断与布局。
-因此 web 把 `structure_infer.cpp` 与 `layouts.cpp` 逐行移植为 JS（`infer.js`/`layouts.js`），
-在浏览器里对每步重跑 `annotateStep → groupStep → layoutGroup`，与 GUI 完全同序。
+因此 web 把 `structure_infer.cpp`、展示投影与 `layouts.cpp` 移植为 JS（`infer.js`/`scene_projection.js`/`layouts.js`），
+在浏览器里对每步重跑 `annotateStep → groupStep → projectStep → layoutGroup`，与 GUI 完全同序。
+投影只遍历可见 groups，布局仍读取完整 step 以保留对象解析和引用关系。
 唯一 additive 扩展是可选顶层 `classViews`（见契约要点），供执行视图的类定义绿卡。
 
 - **服务模式（http://127.0.0.1，全功能）**：`python web/serve.py`。运行 Ctrl+R、知识手册全 CRUD、
@@ -92,7 +103,7 @@ infer::annotateTrace  结构推断（类型名 → 形状 → 角色）
   `/api/config`、`/api/probe`、`/api/health` 只回 `hasKey`/端点/模型，**密钥永不下发浏览器**。
   离线/无键时 `aicontext.js` 的 offlineExplain + `retrieval.js` top-2 检索 Markdown 气泡，与 Qt 同语义。
 - **正确性 backbone**：`tools/layout_dump.cpp`（几何）与 `tools/parity_dump.cpp`（markdown/notebook/ai/highlight/classviews）
-  用 C++ 原实现导出地面真值；`tests/web/parity.mjs`（ctest `web_parity`，4849 项）与
+  用 C++ 原实现导出地面真值；`tests/web/parity.mjs`（ctest `web_parity`，6771 项 / 46 fixture）与
   `parity_full.mjs`（ctest `web_parity_full`，2120 项 / 34 fixture）在 Node vm 中逐 fixture 比对
   （坐标 eps 1e-6、字符串/HTML/span/顺序精确）。JS 与 C++ 漂移即测试红。
   唯一刻意排除项：结构标题宽度（Qt 用 QFontMetrics、JS 用 canvas measureText），只影响场景总宽、不影响单元几何。

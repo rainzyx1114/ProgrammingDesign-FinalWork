@@ -74,6 +74,31 @@ MainWindow::MainWindow(QWidget *parent)
     ui->actionnext->setToolTip(QString::fromUtf8("下一步 (Ctrl+N)"));
     ui->actionlast->setToolTip(QString::fromUtf8("转到最后一步 (Ctrl+L)"));
 
+    m_playButton = new QPushButton(QString::fromUtf8("播放"), ui->widget_3);
+    m_playButton->setFixedSize(68, 36);
+    m_playButton->setCheckable(true);
+    m_playButton->setAccessibleName(QString::fromUtf8("自动播放"));
+    m_playButton->setToolTip(QString::fromUtf8("从当前步骤自动连续回放"));
+    connect(m_playButton, &QPushButton::clicked, this, [this]() { togglePlayback(); });
+
+    m_playSpeed = new QComboBox(ui->widget_3);
+    for (const auto &speed : {std::pair<const char *, int>{"0.5×", 1800}, {"1×", 900},
+                              {"1.5×", 600}, {"2×", 450}})
+        m_playSpeed->addItem(QString::fromUtf8(speed.first), speed.second);
+    m_playSpeed->setCurrentIndex(1);
+    m_playSpeed->setFixedSize(68, 36);
+    m_playSpeed->setAccessibleName(QString::fromUtf8("自动播放速度"));
+    m_playSpeed->setToolTip(QString::fromUtf8("自动播放速度"));
+    connect(m_playSpeed, &QComboBox::currentIndexChanged, this, [this](int) {
+        if (m_playing) schedulePlayback();
+    });
+    if (auto *layout = qobject_cast<QHBoxLayout*>(ui->widget_3->layout())) {
+        layout->insertWidget(2, m_playButton);
+        layout->insertWidget(3, m_playSpeed);
+    }
+    m_playTimer.setSingleShot(true);
+    connect(&m_playTimer, &QTimer::timeout, this, [this]() { onPlaybackTick(); });
+
     ui->start_button->setMinimumWidth(112);
     ui->start_button->setFixedHeight(44);
     ui->start_button->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
@@ -130,6 +155,8 @@ MainWindow::MainWindow(QWidget *parent)
     ui->verticalLayout_2->insertWidget(1, m_diagActions);
 
     buildRightPanel();
+    connect(m_dsScene, &DsSceneWidget::playbackInterruptRequested,
+            this, [this]() { stopPlayback(); });
 
     QSplitter *mainSplitter = qobject_cast<QSplitter*>(ui->left_widget->parentWidget());
     m_aiSidebar = new AiSidebar(mainSplitter, m_session.get());
@@ -337,6 +364,7 @@ void MainWindow::on_start_button_clicked()
     }
 
     m_runInFlight = true;
+    stopPlayback();
     ui->start_button->setEnabled(false);
     ui->start_button->setText(QString::fromUtf8("运行中…"));
     ui->start_button->setAccessibleName(QString::fromUtf8("正在跟踪执行"));
@@ -359,6 +387,7 @@ void MainWindow::on_start_button_clicked()
 
 void MainWindow::onRunFinished()
 {
+    stopPlayback();
     m_runInFlight = false;
     ui->start_button->setEnabled(true);
     ui->start_button->setText(QString::fromUtf8("开始"));
@@ -511,6 +540,13 @@ void MainWindow::captureCurrentError()
 
 void MainWindow::onStepChanged(int step)
 {
+    stopPlayback();
+    applyStep(step, false);
+}
+
+void MainWindow::applyStep(int step, bool fromPlayback)
+{
+    Q_UNUSED(fromPlayback);
     if (m_trace.empty() || step < 0 || step >= static_cast<int>(m_trace.size())) return;
 
     m_currentStep = step;
@@ -524,6 +560,47 @@ void MainWindow::onStepChanged(int step)
     m_aiSidebar->setCurrentStep(step);
     updateExecutionArrows();
     updateStepControls();
+}
+
+void MainWindow::togglePlayback()
+{
+    const int count = static_cast<int>(m_trace.size());
+    if (m_runInFlight || count < 2) return;
+    if (m_playing) {
+        stopPlayback();
+        return;
+    }
+    if (m_currentStep >= count - 1) applyStep(0, true);
+    m_playing = true;
+    updateStepControls();
+    schedulePlayback();
+}
+
+void MainWindow::stopPlayback()
+{
+    m_playTimer.stop();
+    const bool wasPlaying = m_playing;
+    m_playing = false;
+    if (wasPlaying) updateStepControls();
+}
+
+void MainWindow::schedulePlayback()
+{
+    if (!m_playing) return;
+    m_playTimer.start(m_playSpeed->currentData().toInt());
+}
+
+void MainWindow::onPlaybackTick()
+{
+    const int count = static_cast<int>(m_trace.size());
+    if (!m_playing || m_runInFlight || count < 2) return;
+    if (m_currentStep + 1 >= count) {
+        stopPlayback();
+        return;
+    }
+    applyStep(m_currentStep + 1, true);
+    if (m_currentStep + 1 >= count) stopPlayback();
+    else schedulePlayback();
 }
 
 void MainWindow::on_actionfirst_triggered()
@@ -551,6 +628,7 @@ void MainWindow::updateStepControls()
 {
     const int count = static_cast<int>(m_trace.size());
     const bool canStep = !m_runInFlight && count > 0 && m_currentStep >= 0;
+    const bool atEnd = canStep && m_currentStep + 1 >= count;
     ui->actionfirst->setEnabled(canStep && m_currentStep > 0);
     ui->actionprev->setEnabled(canStep && m_currentStep > 0);
     ui->actionnext->setEnabled(canStep && m_currentStep + 1 < count);
@@ -558,6 +636,22 @@ void MainWindow::updateStepControls()
     ui->slider->setEnabled(!m_runInFlight && count > 1);
     ui->slider->setAccessibleName(QString::fromUtf8("执行步骤进度"));
     m_explainButton->setEnabled(canStep);
+
+    const bool canPlay = !m_runInFlight && count > 1;
+    m_playButton->setEnabled(canPlay);
+    m_playSpeed->setEnabled(canPlay);
+    m_playButton->setChecked(m_playing);
+    const QString label = m_playing ? QString::fromUtf8("暂停")
+                                    : atEnd ? QString::fromUtf8("重播")
+                                            : QString::fromUtf8("播放");
+    const QString accessibleName = m_playing ? QString::fromUtf8("暂停自动播放")
+                                             : atEnd ? QString::fromUtf8("从首步重新播放")
+                                                     : QString::fromUtf8("自动播放");
+    m_playButton->setText(label);
+    m_playButton->setAccessibleName(accessibleName);
+    m_playButton->setToolTip(m_playing ? QString::fromUtf8("暂停并保留当前步骤")
+                                       : atEnd ? QString::fromUtf8("回到首步并重新播放")
+                                               : QString::fromUtf8("从当前步骤自动连续回放"));
 }
 
 void MainWindow::updateExecutionArrows()

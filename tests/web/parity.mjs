@@ -26,7 +26,7 @@ if (!layoutDump || !fixturesDir) {
 
 const repoRoot = join(fileURLToPath(import.meta.url), "..", "..", "..");
 const context = vm.createContext({ console, TextEncoder, Math, JSON, Set, Map, Array, Object, String, Number, parseInt, parseFloat, isNaN });
-for (const f of ["model.js", "infer.js", "layouts.js"]) {
+for (const f of ["model.js", "infer.js", "scene_projection.js", "layouts.js"]) {
     vm.runInContext(readFileSync(join(repoRoot, "web", "js", f), "utf8"), context, { filename: f });
 }
 const DS = context.DS;
@@ -81,7 +81,7 @@ function runFixture(name, trace, overrides) {
         argv.push("--overrides", ovPath);
     }
     const outPath = join(tmp, "expected.json");
-    argv.push("--out", outPath);
+    argv.push("--projection", "--out", outPath);
     const proc = spawnSync(layoutDump, argv, { encoding: "utf8" });
     if (proc.status !== 0) {
         fail(name, `layout_dump exit ${proc.status}: ${proc.stderr}`);
@@ -101,6 +101,8 @@ function runFixture(name, trace, overrides) {
         DS.infer.annotateStep(step, overrides || {});
         const groups = DS.infer.groupStep(step, overrides || {});
         compare(exp.groups, groups, "groups", where);
+        const projection = DS.sceneProjection.projectStep(step, overrides || {});
+        compare(exp.projection, projection, "projection", where);
         const objects = step.objects.map((o) => {
             const roles = {};
             for (const e of o.elements) if (e.role) roles[e.key] = e.role;

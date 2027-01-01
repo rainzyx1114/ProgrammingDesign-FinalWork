@@ -13,7 +13,7 @@ namespace {
 // cell's caption, still clears this block's heading.
 constexpr double kTitleH = 34.0;
 constexpr double kObjectGap = 26.0;
-constexpr int kTransitionMs = 180;
+constexpr int kTransitionMs = 220;
 
 QString kindLabel(const std::string& kind)
 {
@@ -165,14 +165,24 @@ SceneBuilder::SceneBuilder(QObject* parent) : QObject(parent)
         for (const Move& m : m_moves) {
             m.item->setPos(m.from + (m.to - m.from) * t);
             m.item->setOpacity(m.opacityFrom + (m.opacityTo - m.opacityFrom) * t);
+            m.item->setEmphasis(m.emphasisFrom + (m.emphasisTo - m.emphasisFrom) * t);
         }
         for (CellItem* item : m_dying) item->setOpacity(1.0 - t);
+        for (const TitleMove& m : m_titleMoves) {
+            m.item->setPos(m.from + (m.to - m.from) * t);
+            m.item->setOpacity(m.opacityFrom + (m.opacityTo - m.opacityFrom) * t);
+        }
+        for (auto* item : m_dyingTitles) item->setOpacity(1.0 - t);
+        for (const Fade& f : m_edgeFades)
+            f.item->setOpacity(f.opacityFrom + (f.opacityTo - f.opacityFrom) * t);
+        for (auto* item : m_dyingEdges) item->setOpacity(1.0 - t);
         updateEdgePaths();
     });
     connect(&m_ticker, &QVariantAnimation::finished, this, [this]() { finishTransition(); });
 }
 
-SceneBuilder::Target SceneBuilder::computeTarget(const TStep& step) const
+SceneBuilder::Target SceneBuilder::computeTarget(const TStep& step,
+                                                 const sceneproj::Projection& projection) const
 {
     Target target;
     QHash<QString, QString> anchor;  // objectId -> first cell id
@@ -182,7 +192,7 @@ SceneBuilder::Target SceneBuilder::computeTarget(const TStep& step) const
     double maxWidth = 0.0;
     const QFontMetricsF titleMetrics(titleFont());
 
-    for (const auto& group : infer::groupStep(step, m_overrides)) {
+    for (const auto& group : projection.visibleGroups) {
         const TObject* root = step.findObject(group.rootId);
         if (!root) continue;
         const dsl::Layout layout = dsl::layoutGroup(step, group);
@@ -266,6 +276,10 @@ void SceneBuilder::clear()
     m_ticker.stop();
     m_moves.clear();
     m_dying.clear();
+    m_titleMoves.clear();
+    m_dyingTitles.clear();
+    m_edgeFades.clear();
+    m_dyingEdges.clear();
     if (m_scene) m_scene->clear();  // owns and deletes every item
     m_cells.clear();
     m_titles.clear();
@@ -273,16 +287,17 @@ void SceneBuilder::clear()
     m_lastStep = -1;
 }
 
-void SceneBuilder::rebuild(QGraphicsScene* scene, const TStep& step)
+void SceneBuilder::rebuild(QGraphicsScene* scene, const TStep& step,
+                           const sceneproj::Projection& projection)
 {
     m_scene = scene;
     clear();
-    const Target target = computeTarget(step);
+    const Target target = computeTarget(step, projection);
 
     for (const auto& t : target.titles) {
         auto* item = m_scene->addSimpleText(t.text, titleFont());
         item->setPos(t.pos);
-        item->setBrush(QColor("#374151"));
+        item->setBrush(dsitems::titleColor());
         m_titles.insert(t.id, item);
     }
     for (const auto& spec : target.cells) {
@@ -290,24 +305,49 @@ void SceneBuilder::rebuild(QGraphicsScene* scene, const TStep& step)
         m_scene->addItem(item);
         m_cells.insert(item->cellId(), item);
     }
-    rebuildEdges(target.links, target.laneX);
+    rebuildEdges(target.links, target.laneX, false);
     m_bounds = target.bounds;
     m_scene->setSceneRect(target.bounds.adjusted(-16, -16, 24, 24));
     m_lastStep = step.stepIndex;
     updateEdgePaths();
 }
 
-void SceneBuilder::rebuildEdges(const QVector<Link>& links, double laneX)
+void SceneBuilder::rebuildEdges(const QVector<Link>& links, double laneX, bool animate)
 {
-    for (auto* e : m_edges) {
-        m_scene->removeItem(e);
-        delete e;
+    const auto keyOf = [](const QString& from, const QString& to, const QString& kind) {
+        return from + ">" + to + ":" + kind;
+    };
+    QSet<QString> wanted;
+    for (const auto& link : links) {
+        if (m_cells.contains(link.from) && m_cells.contains(link.to))
+            wanted.insert(keyOf(link.from, link.to, link.kind));
     }
-    m_edges.clear();
-    for (const auto& l : links) {
-        if (!m_cells.contains(l.from) || !m_cells.contains(l.to)) continue;
-        auto* item = new EdgeItem(l.from, l.to, l.label, l.kind);
-        if (laneX > 0.0) item->setLane(laneX);
+
+    QVector<EdgeItem*> kept;
+    QSet<QString> existing;
+    for (auto* edge : m_edges) {
+        const QString key = keyOf(edge->fromId(), edge->toId(), edge->kind());
+        if (!wanted.contains(key)) {
+            m_dyingEdges.push_back(edge);
+            continue;
+        }
+        existing.insert(key);
+        edge->setLane(laneX);
+        kept.push_back(edge);
+        if (animate) m_edgeFades.push_back({edge, edge->opacity(), 1.0});
+    }
+    m_edges = kept;
+
+    for (const auto& link : links) {
+        if (!m_cells.contains(link.from) || !m_cells.contains(link.to)) continue;
+        const QString key = keyOf(link.from, link.to, link.kind);
+        if (existing.contains(key)) continue;
+        auto* item = new EdgeItem(link.from, link.to, link.label, link.kind);
+        item->setLane(laneX);
+        if (animate) {
+            item->setOpacity(0.0);
+            m_edgeFades.push_back({item, 0.0, 1.0});
+        }
         m_scene->addItem(item);
         m_edges.push_back(item);
     }
@@ -315,15 +355,22 @@ void SceneBuilder::rebuildEdges(const QVector<Link>& links, double laneX)
 
 void SceneBuilder::updateEdgePaths()
 {
-    for (auto* e : m_edges) {
-        CellItem* from = m_cells.value(e->fromId(), nullptr);
-        CellItem* to = m_cells.value(e->toId(), nullptr);
-        if (!from || !to) continue;
-        e->updatePath(from->sceneRect(), to->sceneRect());
-    }
+    const auto cellFor = [this](const QString& id) -> CellItem* {
+        if (auto* item = m_cells.value(id, nullptr)) return item;
+        for (auto* item : m_dying)
+            if (item->cellId() == id) return item;
+        return nullptr;
+    };
+    const auto update = [&cellFor](EdgeItem* edge) {
+        CellItem* from = cellFor(edge->fromId());
+        CellItem* to = cellFor(edge->toId());
+        if (from && to) edge->updatePath(from->sceneRect(), to->sceneRect());
+    };
+    for (auto* edge : m_edges) update(edge);
+    for (auto* edge : m_dyingEdges) update(edge);
 }
 
-void SceneBuilder::syncTitles(const QVector<Title>& titles)
+void SceneBuilder::syncTitles(const QVector<Title>& titles, bool animate)
 {
     QSet<QString> wanted;
     for (const auto& t : titles) {
@@ -331,19 +378,29 @@ void SceneBuilder::syncTitles(const QVector<Title>& titles)
         auto* item = m_titles.value(t.id, nullptr);
         if (!item) {
             item = m_scene->addSimpleText(t.text, titleFont());
-            item->setBrush(QColor("#374151"));
+            item->setBrush(dsitems::titleColor());
             m_titles.insert(t.id, item);
+            if (animate) {
+                const QPointF from = t.pos + QPointF(0.0, 4.0);
+                item->setPos(from);
+                item->setOpacity(0.0);
+                m_titleMoves.push_back({item, from, t.pos, 0.0, 1.0});
+                continue;
+            }
         } else {
             item->setText(t.text);
         }
-        item->setPos(t.pos);
+        if (animate) {
+            m_titleMoves.push_back({item, item->pos(), t.pos, item->opacity(), 1.0});
+        } else {
+            item->setPos(t.pos);
+            item->setOpacity(1.0);
+        }
     }
     const QStringList existing = m_titles.keys();
     for (const auto& id : existing) {
         if (wanted.contains(id)) continue;
-        auto* item = m_titles.take(id);
-        m_scene->removeItem(item);
-        delete item;
+        m_dyingTitles.push_back(m_titles.take(id));
     }
 }
 
@@ -352,25 +409,57 @@ void SceneBuilder::finishTransition()
     for (const Move& m : m_moves) {
         m.item->setPos(m.to);
         m.item->setOpacity(m.opacityTo);
+        m.item->setEmphasis(m.emphasisTo);
     }
     m_moves.clear();
+    for (const TitleMove& m : m_titleMoves) {
+        m.item->setPos(m.to);
+        m.item->setOpacity(m.opacityTo);
+    }
+    m_titleMoves.clear();
+    for (const Fade& f : m_edgeFades) f.item->setOpacity(f.opacityTo);
+    m_edgeFades.clear();
+
     for (CellItem* item : m_dying) {
         m_scene->removeItem(item);
         delete item;
     }
     m_dying.clear();
+    for (auto* item : m_dyingTitles) {
+        m_scene->removeItem(item);
+        delete item;
+    }
+    m_dyingTitles.clear();
+    for (auto* item : m_dyingEdges) {
+        m_scene->removeItem(item);
+        delete item;
+    }
+    m_dyingEdges.clear();
     updateEdgePaths();
 }
 
-bool SceneBuilder::applyDiff(QGraphicsScene* scene, const TStep& step, bool animate)
+void SceneBuilder::finish()
+{
+    m_ticker.stop();
+    finishTransition();
+}
+
+void SceneBuilder::setLightExport(bool light)
+{
+    dsitems::setLightExport(light);
+    for (auto* item : m_titles) item->setBrush(dsitems::titleColor());
+    if (m_scene) m_scene->update();
+}
+
+bool SceneBuilder::applyDiff(QGraphicsScene* scene, const TStep& step, bool animate,
+                             const sceneproj::Projection& projection)
 {
     if (m_scene != scene || m_lastStep < 0 || step.stepIndex != m_lastStep + 1) return false;
 
     // A new step arriving mid-transition snaps the old one to its end state.
-    m_ticker.stop();
-    finishTransition();
+    finish();
 
-    const Target target = computeTarget(step);
+    const Target target = computeTarget(step, projection);
     QHash<QString, dsl::Cell> wanted;
     for (const auto& spec : target.cells) wanted.insert(QString::fromStdString(spec.id), spec);
 
@@ -380,7 +469,7 @@ bool SceneBuilder::applyDiff(QGraphicsScene* scene, const TStep& step, bool anim
         m_dying.push_back(m_cells.take(id));
     }
 
-    syncTitles(target.titles);
+    syncTitles(target.titles, animate);
 
     for (const auto& spec : target.cells) {
         const QString id = QString::fromStdString(spec.id);
@@ -391,30 +480,35 @@ bool SceneBuilder::applyDiff(QGraphicsScene* scene, const TStep& step, bool anim
             m_scene->addItem(item);
             m_cells.insert(id, item);
             if (animate) {
+                const QPointF from = pos + QPointF(0.0, 4.0);
+                item->setPos(from);
                 item->setOpacity(0.0);
-                m_moves.push_back({item, pos, pos, 0.0, 1.0});
+                m_moves.push_back({item, from, pos, 0.0, 1.0, 0.0, 0.0});
             }
             continue;
         }
         const bool changed = item->text() != QString::fromStdString(spec.text);
         item->updateSpec(spec);
         if (animate) {
-            m_moves.push_back({item, item->pos(), pos, item->opacity(), 1.0});
-            if (changed) item->flash();
+            if (changed) item->setEmphasis(1.0);
+            m_moves.push_back({item, item->pos(), pos, item->opacity(), 1.0,
+                               item->emphasis(), 0.0});
         } else {
             item->setPos(pos);
+            item->setOpacity(1.0);
+            item->setEmphasis(0.0);
         }
     }
 
-    rebuildEdges(target.links, target.laneX);
+    rebuildEdges(target.links, target.laneX, animate);
     m_bounds = target.bounds;
     m_scene->setSceneRect(target.bounds.adjusted(-16, -16, 24, 24));
     m_lastStep = step.stepIndex;
 
-    if (animate && (!m_moves.isEmpty() || !m_dying.isEmpty())) {
-        m_ticker.start();
-    } else {
-        finishTransition();
-    }
+    const bool hasTransition = !m_moves.isEmpty() || !m_dying.isEmpty()
+                               || !m_titleMoves.isEmpty() || !m_dyingTitles.isEmpty()
+                               || !m_edgeFades.isEmpty() || !m_dyingEdges.isEmpty();
+    if (animate && hasTransition) m_ticker.start();
+    else finishTransition();
     return true;
 }

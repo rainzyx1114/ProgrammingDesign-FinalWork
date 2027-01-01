@@ -8,7 +8,10 @@
 #include <QVector>
 
 #include "ds_items.h"
+#include "scene_projection.h"
 #include "trace_model.h"
+
+class QGraphicsSimpleTextItem;
 
 // Chinese display name for a ck::* kind; empty for an unrecognised kind.
 QString dsKindLabel(const std::string& kind);
@@ -25,13 +28,15 @@ class SceneBuilder : public QObject
 public:
     explicit SceneBuilder(QObject* parent = nullptr);
 
-    void rebuild(QGraphicsScene* scene, const TStep& step);
+    void rebuild(QGraphicsScene* scene, const TStep& step,
+                 const sceneproj::Projection& projection);
 
     // Incremental update. Only valid for the immediate successor of the last
     // applied step; returns false otherwise so the caller can rebuild.
-    bool applyDiff(QGraphicsScene* scene, const TStep& step, bool animate);
-
-    void setOverrides(const infer::Overrides& overrides) { m_overrides = overrides; }
+    bool applyDiff(QGraphicsScene* scene, const TStep& step, bool animate,
+                   const sceneproj::Projection& projection);
+    void finish();
+    void setLightExport(bool light);
 
     QRectF contentBounds() const { return m_bounds; }
 
@@ -60,12 +65,26 @@ private:
         QPointF to;
         qreal opacityFrom = 1.0;
         qreal opacityTo = 1.0;
+        qreal emphasisFrom = 0.0;
+        qreal emphasisTo = 0.0;
+    };
+    struct TitleMove {
+        QGraphicsSimpleTextItem* item = nullptr;
+        QPointF from;
+        QPointF to;
+        qreal opacityFrom = 1.0;
+        qreal opacityTo = 1.0;
+    };
+    struct Fade {
+        QGraphicsItem* item = nullptr;
+        qreal opacityFrom = 1.0;
+        qreal opacityTo = 1.0;
     };
 
-    Target computeTarget(const TStep& step) const;
-    void rebuildEdges(const QVector<Link>& links, double laneX);
+    Target computeTarget(const TStep& step, const sceneproj::Projection& projection) const;
+    void rebuildEdges(const QVector<Link>& links, double laneX, bool animate);
     void updateEdgePaths();
-    void syncTitles(const QVector<Title>& titles);
+    void syncTitles(const QVector<Title>& titles, bool animate);
     void finishTransition();
     void clear();
 
@@ -75,9 +94,12 @@ private:
     QVector<EdgeItem*> m_edges;
     QVector<Move> m_moves;
     QVector<CellItem*> m_dying;
+    QVector<TitleMove> m_titleMoves;
+    QVector<QGraphicsSimpleTextItem*> m_dyingTitles;
+    QVector<Fade> m_edgeFades;
+    QVector<EdgeItem*> m_dyingEdges;
     QVariantAnimation m_ticker;
     QRectF m_bounds;
-    infer::Overrides m_overrides;
     int m_lastStep = -1;
 };
 
