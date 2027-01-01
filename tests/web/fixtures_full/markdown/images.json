@@ -1,0 +1,4 @@
+{
+  "markdown": "![正常图片](some/dir/pic.png)\n![缺失](other/missing.png)\n![查询串](pic.png?x=1)\n![引号文件名](it's.png)\n![alt](deep/nested/it's.png)\n![](pic.png)\n![a](pic.png#frag)\n文本 ![内联](pic.png) 继续\n",
+  "images": ["pic.png", "it's.png"]
+}

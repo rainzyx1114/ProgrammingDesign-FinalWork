@@ -1,0 +1,3 @@
+{
+ "markdown": "1. hello\rworld\n2. foo\u2028bar\n１. x\n3.\u00a0y\n4. z"
+}

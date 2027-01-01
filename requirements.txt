@@ -1,0 +1,5 @@
+# Python >= 3.12, standard library only.
+# The tracers (tracers/*.py), test drivers (tests/tracer/*.py) and the offline
+# AI evaluation use only argparse / json / runpy / sys / urllib etc.
+# No third-party packages are required; `pip install -r requirements.txt` is a
+# no-op kept so the dependency contract is explicit.

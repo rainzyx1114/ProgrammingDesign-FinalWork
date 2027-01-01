@@ -1,0 +1,191 @@
+{
+ "language": "cpp",
+ "backend": "fixture",
+ "steps": [
+  {
+   "stepIndex": 0,
+   "event": "line",
+   "line": 1,
+   "function": "main",
+   "frames": [],
+   "objects": [
+    {
+     "id": "o1",
+     "typeName": "std::vector<Node*>",
+     "elements": [
+      {
+       "key": "0",
+       "role": "",
+       "value": {
+        "kind": "ref",
+        "display": "ptr",
+        "refId": "r0"
+       }
+      },
+      {
+       "key": "1",
+       "role": "",
+       "value": {
+        "kind": "ref",
+        "display": "ptr",
+        "refId": "r1"
+       }
+      },
+      {
+       "key": "2",
+       "role": "",
+       "value": {
+        "kind": "ref",
+        "display": "ptr",
+        "refId": "r2"
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    },
+    {
+     "id": "r0",
+     "typeName": "Entry",
+     "elements": [
+      {
+       "key": "key",
+       "role": "",
+       "value": {
+        "kind": "string",
+        "display": "alpha"
+       }
+      },
+      {
+       "key": "value",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "1"
+       }
+      },
+      {
+       "key": "next",
+       "role": "",
+       "value": {
+        "kind": "ref",
+        "display": "ptr",
+        "refId": "n1"
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    },
+    {
+     "id": "n1",
+     "typeName": "Entry",
+     "elements": [
+      {
+       "key": "key",
+       "role": "",
+       "value": {
+        "kind": "string",
+        "display": "beta"
+       }
+      },
+      {
+       "key": "value",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "2"
+       }
+      },
+      {
+       "key": "next",
+       "role": "",
+       "value": {
+        "kind": "none",
+        "display": ""
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    },
+    {
+     "id": "r1",
+     "typeName": "Entry",
+     "elements": [
+      {
+       "key": "key",
+       "role": "",
+       "value": {
+        "kind": "string",
+        "display": "gamma"
+       }
+      },
+      {
+       "key": "value",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "3"
+       }
+      },
+      {
+       "key": "next",
+       "role": "",
+       "value": {
+        "kind": "none",
+        "display": ""
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    },
+    {
+     "id": "r2",
+     "typeName": "Entry",
+     "elements": [
+      {
+       "key": "key",
+       "role": "",
+       "value": {
+        "kind": "string",
+        "display": "delta"
+       }
+      },
+      {
+       "key": "value",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "4"
+       }
+      },
+      {
+       "key": "next",
+       "role": "",
+       "value": {
+        "kind": "none",
+        "display": ""
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    }
+   ]
+  }
+ ],
+ "diagnostics": [],
+ "stdoutFull": ""
+}

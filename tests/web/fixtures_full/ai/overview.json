@@ -1,0 +1,6 @@
+{
+  "golden": "interp_sum.interpreter.json",
+  "sourceFile": "examples/cpp/simple.cpp",
+  "step": -1,
+  "query": "sum"
+}

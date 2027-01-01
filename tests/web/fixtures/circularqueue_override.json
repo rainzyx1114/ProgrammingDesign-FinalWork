@@ -1,0 +1,88 @@
+{
+ "trace": {
+  "language": "cpp",
+  "backend": "fixture",
+  "steps": [
+   {
+    "stepIndex": 0,
+    "event": "line",
+    "line": 1,
+    "function": "main",
+    "frames": [
+     {
+      "frameId": "f0",
+      "function": "main",
+      "line": 1,
+      "locals": [
+       {
+        "name": "head",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "1"
+        }
+       },
+       {
+        "name": "rear",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "3"
+        }
+       }
+      ]
+     }
+    ],
+    "objects": [
+     {
+      "id": "o1",
+      "typeName": "std::array<int, 4>",
+      "elements": [
+       {
+        "key": "0",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "0"
+        }
+       },
+       {
+        "key": "1",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "1"
+        }
+       },
+       {
+        "key": "2",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "2"
+        }
+       },
+       {
+        "key": "3",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "3"
+        }
+       }
+      ],
+      "edges": [],
+      "kindHint": "",
+      "truncated": false,
+      "totalSize": 0
+     }
+    ]
+   }
+  ],
+  "diagnostics": [],
+  "stdoutFull": ""
+ },
+ "overrides": {
+  "o1": "circularqueue"
+ }
+}

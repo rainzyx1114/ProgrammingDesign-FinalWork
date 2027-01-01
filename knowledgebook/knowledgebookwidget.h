@@ -7,6 +7,8 @@
 #include <QListWidget>
 #include <QPair>
 
+#include "notebook_index.h"
+
 namespace Ui { class KnowledgeBookWidget; }
 
 class KnowledgeBookWidget : public QDialog
@@ -16,6 +18,19 @@ class KnowledgeBookWidget : public QDialog
 public:
     explicit KnowledgeBookWidget(QWidget *parent = nullptr);
     ~KnowledgeBookWidget() override;
+
+    NotebookIndex* notebookIndex() const { return m_index; }
+
+    // One-click capture of a failed run. Opens the new entry for review before it
+    // is written, so nothing lands in the notebook without the user seeing it.
+    void captureError(const NotebookCapture& capture);
+
+    // Top matching notebook entries for a diagnostic, as (title, path) pairs.
+    QVector<QPair<QString, QString>> matchErrorEntries(const QString& diagnostic,
+                                                       const QStringList& dsKinds) const;
+
+    // Jump straight to an entry from the error banner.
+    void openErrorEntry(const QString& path);
 
 private slots:
     // 知识库
@@ -49,6 +64,8 @@ protected:
 private:
     Ui::KnowledgeBookWidget *ui;
 
+    NotebookIndex *m_index = nullptr;
+
     bool isSwitchingTab = false;
     QPersistentModelIndex currentEditIndex;
     QPersistentModelIndex currentErrorEditIndex;
@@ -74,12 +91,14 @@ private:
     QStringList collectAllCategories(QStandardItemModel *model, QStandardItem *excludeItem) const;
     void collectCategoriesRecursive(QStandardItem *item, const QString &prefix, QStandardItem *excludeItem, QStringList &result) const;
     void moveItem(bool isKnowledgeBase);
+    // Rewrites 错误类型 for a moved/renamed entry, or for every entry under a
+    // moved/renamed category.
+    void syncErrorTypes(QStandardItem *node);
 
     //搜索
     void showSearchPopup(bool isKnowledgeBase);
     void hideSearchPopup();
     void performSearch(const QString &keyword);
-    void collectAllItems(const QString &dirPath, QList<QPair<QString, QString>> &list);
     QString buildDisplayPath(const QString &filePath);
     QStandardItem* findItemByPath(QStandardItem *parent, const QString &filePath);
     void refreshAllItems();

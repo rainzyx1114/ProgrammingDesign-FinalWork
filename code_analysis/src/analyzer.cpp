@@ -230,6 +230,14 @@ void CodeAnalyzer::runContinuously() {
     isExecuting = false;
 }
 
+void CodeAnalyzer::setStepBudget(int steps) {
+    if (executor) executor->setStepBudget(steps);
+}
+
+bool CodeAnalyzer::hitStepBudget() const {
+    return executor && executor->hitStepBudget();
+}
+
 std::vector<VariableInfo> CodeAnalyzer::getVariables() {
     std::vector<VariableInfo> out;
     auto slots = memory->getCurrentLexicalSlots();

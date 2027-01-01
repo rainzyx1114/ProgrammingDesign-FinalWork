@@ -1,0 +1,18 @@
+{
+  "name": "success_python_heap",
+  "kind": "success",
+  "allowPlainText": false,
+  "request": {
+    "source": "import heapq\nnums = [5, 3, 8, 1]\nheapq.heapify(nums)\nsmallest = heapq.heappop(nums)\n",
+    "context": "语言: python\n后端: python_tracer，共 8 步\n【当前步】第5步 · 第3行 · <module> · 执行到新的一行 | 变量: nums=[5, 3, 8, 1]\n【后续】第6步 · 第4行 · <module> · 赋值 | 变量: nums=[1, 3, 8, 5]\n=== 数据结构摘要 ===\no1 list → 堆（规模 4）\n"
+  },
+  "response": "{\"id\": \"chatcmpl-eval\", \"object\": \"chat.completion\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"{\\\"explanation\\\": \\\"这段代码把普通列表原地建堆，再弹出最小值，是最小堆的基本用法。\\\", \\\"stepByStep\\\": \\\"第3行 heapify 把 nums 原地调整为堆 [1, 3, 8, 5]；第4行 heappop 弹出堆顶最小值 1，smallest 变为 1，nums 剩 [3, 5, 8]。\\\", \\\"suggestions\\\": \\\"可以接着演示 heappush 与 nlargest，展示堆的完整接口。\\\", \\\"potentialBugs\\\": \\\"heappop 空列表会抛 IndexError，使用前应判空。\\\", \\\"concepts\\\": \\\"堆、优先队列、原地建堆的 O(n) 复杂度。\\\"}\"}, \"finish_reason\": \"stop\"}]}",
+  "expect": {
+    "parseSuccess": true,
+    "grounded": true,
+    "fieldNonEmpty": [
+      "explanation",
+      "stepByStep"
+    ]
+  }
+}

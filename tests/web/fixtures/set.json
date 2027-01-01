@@ -1,0 +1,51 @@
+{
+ "language": "cpp",
+ "backend": "fixture",
+ "steps": [
+  {
+   "stepIndex": 0,
+   "event": "line",
+   "line": 1,
+   "function": "main",
+   "frames": [],
+   "objects": [
+    {
+     "id": "o1",
+     "typeName": "std::set<int>",
+     "elements": [
+      {
+       "key": "0",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "0"
+       }
+      },
+      {
+       "key": "1",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "1"
+       }
+      },
+      {
+       "key": "2",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "2"
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    }
+   ]
+  }
+ ],
+ "diagnostics": [],
+ "stdoutFull": ""
+}

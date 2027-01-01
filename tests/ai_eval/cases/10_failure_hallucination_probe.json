@@ -1,0 +1,14 @@
+{
+  "name": "failure_hallucination_probe",
+  "kind": "failure",
+  "allowPlainText": false,
+  "request": {
+    "source": "int main() {\n    int* p = nullptr;\n    *p = 42;\n    return 0;\n}\n",
+    "context": "语言: cpp\n后端: gdb，共 4 步\n【当前步】第3步 · 第5行 · main · 赋值 | 变量: p=nullptr\n=== 诊断信息 ===\nruntime_error 第5行: 程序收到信号 SIGSEGV（段错误）。\n"
+  },
+  "response": "{\"id\": \"chatcmpl-eval\", \"object\": \"chat.completion\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"{\\\"explanation\\\": \\\"程序崩溃的原因是指针使用不当。\\\", \\\"stepByStep\\\": \\\"第99行把 ghost_ptr 指向 freed_node，随后解引用导致段错误。\\\", \\\"suggestions\\\": \\\"建议检查指针生命周期。\\\", \\\"potentialBugs\\\": \\\"存在悬空指针解引用。\\\", \\\"concepts\\\": \\\"指针、未定义行为。\\\"}\"}, \"finish_reason\": \"stop\"}]}",
+  "expect": {
+    "parseSuccess": true,
+    "grounded": false
+  }
+}

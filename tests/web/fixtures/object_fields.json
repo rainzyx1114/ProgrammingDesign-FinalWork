@@ -1,0 +1,43 @@
+{
+ "language": "cpp",
+ "backend": "fixture",
+ "steps": [
+  {
+   "stepIndex": 0,
+   "event": "line",
+   "line": 1,
+   "function": "main",
+   "frames": [],
+   "objects": [
+    {
+     "id": "o1",
+     "typeName": "Point",
+     "elements": [
+      {
+       "key": "x",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "3"
+       }
+      },
+      {
+       "key": "y",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "4"
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    }
+   ]
+  }
+ ],
+ "diagnostics": [],
+ "stdoutFull": ""
+}

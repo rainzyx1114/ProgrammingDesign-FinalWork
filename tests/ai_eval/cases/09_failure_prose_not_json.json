@@ -1,0 +1,14 @@
+{
+  "name": "failure_prose_not_json",
+  "kind": "failure",
+  "allowPlainText": false,
+  "request": {
+    "source": "int main() { return 0; }",
+    "context": ""
+  },
+  "response": "{\"id\": \"chatcmpl-eval\", \"object\": \"chat.completion\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"这段代码定义了一个链表反转函数。它使用三个指针逐步把 next 反向。\"}, \"finish_reason\": \"stop\"}]}",
+  "expect": {
+    "parseSuccess": false,
+    "errorContains": "Could not parse"
+  }
+}

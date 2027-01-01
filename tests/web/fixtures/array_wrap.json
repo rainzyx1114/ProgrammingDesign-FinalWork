@@ -1,0 +1,187 @@
+{
+ "language": "cpp",
+ "backend": "fixture",
+ "steps": [
+  {
+   "stepIndex": 0,
+   "event": "line",
+   "line": 1,
+   "function": "main",
+   "frames": [],
+   "objects": [
+    {
+     "id": "o1",
+     "typeName": "std::vector<int>",
+     "elements": [
+      {
+       "key": "0",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "0"
+       }
+      },
+      {
+       "key": "1",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "1"
+       }
+      },
+      {
+       "key": "2",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "2"
+       }
+      },
+      {
+       "key": "3",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "3"
+       }
+      },
+      {
+       "key": "4",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "4"
+       }
+      },
+      {
+       "key": "5",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "5"
+       }
+      },
+      {
+       "key": "6",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "6"
+       }
+      },
+      {
+       "key": "7",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "7"
+       }
+      },
+      {
+       "key": "8",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "8"
+       }
+      },
+      {
+       "key": "9",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "9"
+       }
+      },
+      {
+       "key": "10",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "10"
+       }
+      },
+      {
+       "key": "11",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "11"
+       }
+      },
+      {
+       "key": "12",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "12"
+       }
+      },
+      {
+       "key": "13",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "13"
+       }
+      },
+      {
+       "key": "14",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "14"
+       }
+      },
+      {
+       "key": "15",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "15"
+       }
+      },
+      {
+       "key": "16",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "16"
+       }
+      },
+      {
+       "key": "17",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "17"
+       }
+      },
+      {
+       "key": "18",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "18"
+       }
+      },
+      {
+       "key": "19",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "19"
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    }
+   ]
+  }
+ ],
+ "diagnostics": [],
+ "stdoutFull": ""
+}

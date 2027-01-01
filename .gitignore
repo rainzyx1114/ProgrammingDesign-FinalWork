@@ -64,3 +64,8 @@ qrc_*.cpp
 # 编译输出目录（再确认一遍）
 build/
 build-*/
+# Local configuration (may contain an API key)
+config.local.json
+
+# Per-run scratch workspaces
+runs/

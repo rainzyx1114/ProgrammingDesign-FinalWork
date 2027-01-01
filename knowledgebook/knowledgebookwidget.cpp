@@ -12,6 +12,9 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QDate>
+#include <QDateTime>
+#include <QPlainTextEdit>
+#include <QVBoxLayout>
 #include <QMenu>
 #include <QAction>
 #include <QContextMenuEvent>
@@ -26,16 +29,44 @@
 #include "markdownparser.h"
 #include <QFileDialog>
 #include <QTextCursor>
+#include <QTextDocument>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QLabel>
 #include <QPixmap>
+#include <QKeyEvent>
+#include <QShortcut>
+
+#include "theme.h"
 
 KnowledgeBookWidget::KnowledgeBookWidget(QWidget *parent)
      : QDialog(parent)
      , ui(new Ui::KnowledgeBookWidget)
 {
     ui->setupUi(this);
+    setWindowTitle(QString::fromUtf8("知识手册"));
+
+    ui->searchButton->setToolTip(QString::fromUtf8("搜索知识库 (Ctrl+F)"));
+    ui->errorSearchButton->setToolTip(QString::fromUtf8("搜索错题本 (Ctrl+F)"));
+    ui->searchButton->setAccessibleName(QString::fromUtf8("搜索知识库"));
+    ui->errorSearchButton->setAccessibleName(QString::fromUtf8("搜索错题本"));
+    ui->treeView->setAccessibleName(QString::fromUtf8("知识库目录"));
+    ui->errorTreeView->setAccessibleName(QString::fromUtf8("错题本目录"));
+    ui->textEdit->setAccessibleName(QString::fromUtf8("知识条目内容"));
+    ui->errorTextEdit->setAccessibleName(QString::fromUtf8("错题内容"));
+    ui->textEdit->setPlaceholderText(QString::fromUtf8("从左侧目录选择一个知识条目"));
+    ui->errorTextEdit->setPlaceholderText(QString::fromUtf8("从左侧目录选择一条错题"));
+    ui->saveButton->setProperty("variant", "primary");
+    ui->errorSaveButton->setProperty("variant", "primary");
+
+    auto *findShortcut = new QShortcut(QKeySequence::Find, this);
+    findShortcut->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(findShortcut, &QShortcut::activated, this, [this]() {
+        onSearchButtonClicked(ui->tabWidget->currentIndex() == 0);
+    });
+
+    m_index = new NotebookIndex(this);
+    connect(m_index, &NotebookIndex::changed, this, &KnowledgeBookWidget::refreshAllItems);
 
     this->setWindowFlags(Qt::Dialog | Qt::WindowMinMaxButtonsHint | Qt::WindowCloseButtonHint);
 
@@ -58,11 +89,11 @@ KnowledgeBookWidget::KnowledgeBookWidget(QWidget *parent)
     kbModel = new QStandardItemModel(this);
     kbModel->setHorizontalHeaderLabels(QStringList() << "知识库目录");
 
-    QDir().mkpath("./KnowledgeBase");
-    QDir().mkpath("./ErrorNotebook");
+    QDir().mkpath(m_index->knowledgeRoot());
+    QDir().mkpath(m_index->errorRoot());
 
     // 递归扫描
-    scanFolder("./KnowledgeBase", kbModel->invisibleRootItem());
+    scanFolder(m_index->knowledgeRoot(), kbModel->invisibleRootItem());
 
     // 设置视图
     ui->treeView->setModel(kbModel);
@@ -90,7 +121,7 @@ KnowledgeBookWidget::KnowledgeBookWidget(QWidget *parent)
     errorModel = new QStandardItemModel(this);
     errorModel->setHorizontalHeaderLabels(QStringList() << "错题本目录");
 
-    scanFolder("./ErrorNotebook", errorModel->invisibleRootItem());
+    scanFolder(m_index->errorRoot(), errorModel->invisibleRootItem());
 
     ui->errorTreeView->setModel(errorModel);
     ui->errorTreeView->expandAll();
@@ -130,14 +161,14 @@ KnowledgeBookWidget::KnowledgeBookWidget(QWidget *parent)
     connect(ui->errorSearchButton, &QPushButton::clicked, this, [this]() { onSearchButtonClicked(false); });
 
     // 收集所有知识点名称和路径（用于搜索）
-    collectAllItems("./KnowledgeBase", allKnowledgeItems);
-    collectAllItems("./ErrorNotebook", allErrorItems);
+    refreshAllItems();
 
     connect(ui->tabWidget, &QTabWidget::currentChanged, this, [this](int index) {
         if (isSwitchingTab) return;
         isSwitchingTab = true;
 
-        if (index != 0 && !ui->textEdit->isReadOnly()) {
+        if (index != 0 && !ui->textEdit->isReadOnly() &&
+            ui->textEdit->document()->isModified()) {
             ui->tabWidget->setCurrentIndex(0);
             QMessageBox::StandardButton reply = QMessageBox::question(
                 this, "提示", "知识库内容尚未保存，是否保存？",
@@ -160,7 +191,8 @@ KnowledgeBookWidget::KnowledgeBookWidget(QWidget *parent)
             return;
         }
 
-        if (index != 1 && !ui->errorTextEdit->isReadOnly()) {
+        if (index != 1 && !ui->errorTextEdit->isReadOnly() &&
+            ui->errorTextEdit->document()->isModified()) {
             ui->tabWidget->setCurrentIndex(1);
             QMessageBox::StandardButton reply = QMessageBox::question(
                 this, "提示", "错题本内容尚未保存，是否保存？",
@@ -213,6 +245,95 @@ KnowledgeBookWidget::~KnowledgeBookWidget()
     delete ui;
 }
 
+QVector<QPair<QString, QString>> KnowledgeBookWidget::matchErrorEntries(
+    const QString &diagnostic, const QStringList &dsKinds) const
+{
+    QStringList tokens = notebookTokens(diagnostic);
+    for (const QString &k : dsKinds) tokens += notebookTokens(k);
+    tokens.removeDuplicates();
+
+    QVector<QPair<QString, QString>> out;
+    for (const auto &m : m_index->matchErrors(tokens, 3))
+        out.append({m.entry->title, m.entry->path});
+    return out;
+}
+
+void KnowledgeBookWidget::openErrorEntry(const QString &path)
+{
+    ui->tabWidget->setCurrentIndex(1);
+    QStandardItem *found = findItemByPath(errorModel->invisibleRootItem(), path);
+    if (!found) return;
+    for (QStandardItem *p = found->parent(); p && p != errorModel->invisibleRootItem();
+         p = p->parent())
+        ui->errorTreeView->expand(p->index());
+    ui->errorTreeView->setCurrentIndex(found->index());
+    onErrorTreeItemClicked(found->index());
+}
+
+void KnowledgeBookWidget::captureError(const NotebookCapture &capture)
+{
+    const QString stamp = QDateTime::currentDateTime().toString("yyyyMMdd-hhmmss");
+    const QString folder = m_index->errorRoot() + "/" +
+                           (capture.language == "python" ? "Python" : "Cpp");
+    QDir().mkpath(folder);
+    QString path = folder + "/自动收录-" + stamp + ".md";
+
+    QString body = "# 自动收录：" + capture.diagnostic.left(40) + "\n\n";
+    body += "## 诊断\n\n";
+    body += "- 语言：" + capture.language + "\n";
+    if (capture.line > 0) body += "- 位置：第 " + QString::number(capture.line) + " 行\n";
+    if (!capture.dsKinds.isEmpty())
+        body += "- 涉及结构：" + capture.dsKinds.join(", ") + "\n";
+    body += "\n```\n" + capture.diagnostic + "\n```\n\n";
+    if (!capture.stepSummary.isEmpty())
+        body += "## 出错前的执行\n\n" + capture.stepSummary + "\n\n";
+    const QString fence = capture.language == "python" ? QStringLiteral("python") : QStringLiteral("cpp");
+    body += "## 代码\n\n```" + fence + "\n" + capture.snippet + "\n```\n\n";
+    body += "## 我的分析\n\n（在这里写下原因与修正）\n";
+
+    const QString type = capture.language == "python" ? "Python / 自动收录" : "Cpp / 自动收录";
+    const QString text = NotebookIndex::composeFrontMatter(
+        type, capture.relatedTitles, QDate::currentDate().toString("yyyy-MM-dd"), body);
+
+    // 先给用户看，确认后才落盘：自动写入不该悄悄改变错题本。
+    QDialog preview(this);
+    preview.setWindowTitle("收录本次错误");
+    preview.resize(720, 620);
+    auto *layout = new QVBoxLayout(&preview);
+    auto *edit = new QPlainTextEdit(&preview);
+    edit->setPlainText(text);
+    layout->addWidget(edit);
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &preview);
+    connect(buttons, &QDialogButtonBox::accepted, &preview, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &preview, &QDialog::reject);
+    layout->addWidget(buttons);
+    if (preview.exec() != QDialog::Accepted) return;
+
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        QMessageBox::warning(this, "收录失败", "无法写入 " + path);
+        return;
+    }
+    QTextStream out(&file);
+    out << edit->toPlainText();
+    file.close();
+
+    m_index->rebuild();
+    errorModel->removeRows(0, errorModel->rowCount());
+    scanFolder(m_index->errorRoot(), errorModel->invisibleRootItem());
+    ui->tabWidget->setCurrentIndex(1);
+    if (QStandardItem *found = findItemByPath(errorModel->invisibleRootItem(), path)) {
+        for (QStandardItem *p = found->parent(); p && p != errorModel->invisibleRootItem();
+             p = p->parent())
+            ui->errorTreeView->expand(p->index());
+        ui->errorTreeView->setCurrentIndex(found->index());
+        onErrorTreeItemClicked(found->index());
+        onErrorEditClicked();
+    }
+    ui->statusLabel->setText("已收录到错题本");
+    QTimer::singleShot(2000, this, [this]() { ui->statusLabel->clear(); });
+}
+
 void KnowledgeBookWidget::closeEvent(QCloseEvent *event)
 {
     static bool closing = false;
@@ -223,7 +344,7 @@ void KnowledgeBookWidget::closeEvent(QCloseEvent *event)
 
     bool needDelay = false;
 
-    if (!ui->textEdit->isReadOnly()) {
+    if (!ui->textEdit->isReadOnly() && ui->textEdit->document()->isModified()) {
         QMessageBox::StandardButton reply = QMessageBox::question(
             this, "提示", "知识库内容尚未保存，是否保存？",
             QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
@@ -236,7 +357,7 @@ void KnowledgeBookWidget::closeEvent(QCloseEvent *event)
         }
     }
 
-    if (!ui->errorTextEdit->isReadOnly()) {
+    if (!ui->errorTextEdit->isReadOnly() && ui->errorTextEdit->document()->isModified()) {
         QMessageBox::StandardButton reply = QMessageBox::question(
             this, "提示", "错题本内容尚未保存，是否保存？",
             QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel);
@@ -262,6 +383,29 @@ void KnowledgeBookWidget::closeEvent(QCloseEvent *event)
 
 bool KnowledgeBookWidget::eventFilter(QObject *obj, QEvent *event)
 {
+    if (event->type() == QEvent::KeyPress && searchPopup && searchPopup->isVisible()) {
+        QKeyEvent *keyEvent = static_cast<QKeyEvent*>(event);
+        if (keyEvent->key() == Qt::Key_Escape) {
+            hideSearchPopup();
+            (currentSearchIsKnowledgeBase ? ui->searchButton : ui->errorSearchButton)->setFocus();
+            return true;
+        }
+        if (obj == searchInput && keyEvent->key() == Qt::Key_Down &&
+            searchResults && searchResults->isVisible() && searchResults->count() > 0 &&
+            searchResults->item(0)->flags().testFlag(Qt::ItemIsEnabled)) {
+            searchResults->setCurrentRow(0);
+            searchResults->setFocus();
+            return true;
+        }
+        if (obj == searchInput &&
+            (keyEvent->key() == Qt::Key_Return || keyEvent->key() == Qt::Key_Enter) &&
+            searchResults && searchResults->isVisible() && searchResults->count() > 0 &&
+            searchResults->item(0)->flags().testFlag(Qt::ItemIsEnabled)) {
+            onSearchResultClicked(searchResults->item(0)->data(Qt::UserRole).toString());
+            return true;
+        }
+    }
+
     if (event->type() == QEvent::MouseButtonPress) {
         QMouseEvent *mouseEvent = static_cast<QMouseEvent*>(event);
         if (searchPopup && searchPopup->isVisible()) {
@@ -281,7 +425,7 @@ bool KnowledgeBookWidget::eventFilter(QObject *obj, QEvent *event)
                 statsPopup = nullptr;
                 statsResults = nullptr;
                 statsVisible = false;
-                ui->errorStatsButton->setText("📊 统计推荐");
+                ui->errorStatsButton->setText("统计推荐");
                 qApp->removeEventFilter(this);
             }
         }
@@ -295,7 +439,7 @@ bool KnowledgeBookWidget::eventFilter(QObject *obj, QEvent *event)
                 knowledgeSelectPopup = nullptr;
                 knowledgeSelectList = nullptr;
                 knowledgeSelectVisible = false;
-                ui->scanButton->setText("📋 浏览知识库");
+                ui->scanButton->setText("浏览知识库");
                 qApp->removeEventFilter(this);
             }
         }
@@ -315,6 +459,39 @@ bool KnowledgeBookWidget::eventFilter(QObject *obj, QEvent *event)
 }
 
 // ==================== 递归扫描 ====================
+
+void KnowledgeBookWidget::syncErrorTypes(QStandardItem *node)
+{
+    if (!node) return;
+    const QString path = node->data(Qt::UserRole).toString();
+    if (path.isEmpty()) {
+        for (int i = 0; i < node->rowCount(); ++i) syncErrorTypes(node->child(i));
+        return;
+    }
+
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return;
+    const QString content = QString::fromUtf8(file.readAll());
+    file.close();
+
+    QString body;
+    const auto fields = NotebookIndex::frontMatter(content, &body);
+    if (fields.isEmpty()) return;
+
+    QStringList parts;
+    for (QStandardItem *p = node->parent(); p && p != errorModel->invisibleRootItem(); p = p->parent())
+        parts.prepend(p->text());
+    QString newType = parts.join(" / ");
+    if (newType.isEmpty()) newType = "/";
+    if (fields.value("错误类型") == newType) return;
+
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) return;
+    QTextStream out(&file);
+    out << NotebookIndex::composeFrontMatter(
+        newType, NotebookIndex::splitLinks(fields.value("关联知识点")),
+        fields.value("创建时间", QDate::currentDate().toString("yyyy-MM-dd")), body);
+    file.close();
+}
 
 void KnowledgeBookWidget::scanFolder(const QString &path, QStandardItem *parentItem)
 {
@@ -354,7 +531,7 @@ QString KnowledgeBookWidget::buildFolderPath(QStandardItem *item, bool isKnowled
         current = current->parent();
     }
 
-    QString base = isKnowledgeBase ? "./KnowledgeBase" : "./ErrorNotebook";
+    QString base = isKnowledgeBase ? m_index->knowledgeRoot() : m_index->errorRoot();
     return base + "/" + parts.join("/");
 }
 
@@ -384,7 +561,7 @@ void KnowledgeBookWidget::onTreeItemClicked(const QModelIndex &index)
             QTextStream in(&file);
             currentKbMarkdown = in.readAll();
             QString dir = QFileInfo(filePath).absolutePath();
-            ui->textEdit->setHtml(MarkdownParser::toHtml(currentKbMarkdown, dir));
+            ui->textEdit->setHtml(Theme::darkRichText(MarkdownParser::toHtml(currentKbMarkdown, dir)));
             file.close();
         }
         ui->editButton->setVisible(true);
@@ -427,7 +604,7 @@ void KnowledgeBookWidget::onSaveClicked()
         file.close();
         QString dir = QFileInfo(filePath).absolutePath();
         currentKbMarkdown = ui->textEdit->toPlainText();
-        ui->textEdit->setHtml(MarkdownParser::toHtml(currentKbMarkdown, dir));
+        ui->textEdit->setHtml(Theme::darkRichText(MarkdownParser::toHtml(currentKbMarkdown, dir)));
         ui->textEdit->setReadOnly(true);
         ui->textEdit->clearFocus();
         ui->insertImageButton->setVisible(false);
@@ -523,29 +700,14 @@ void KnowledgeBookWidget::onErrorTreeItemClicked(const QModelIndex &index)
             file.close();
 
             // 解析 YAML front matter
-            QString errorType = "/";
-            QString knowledge = "/";
-            QString time = "/";
-            QString body = fullContent;
-
-            if (fullContent.startsWith("---\n")) {
-                int endIdx = fullContent.indexOf("\n---\n", 4);
-                if (endIdx != -1) {
-                    QString yamlBlock = fullContent.mid(4, endIdx - 4);
-                    body = fullContent.mid(endIdx + 6);
-
-                    QStringList lines = yamlBlock.split("\n");
-                    for (const QString &line : std::as_const(lines)) {
-                        if (line.startsWith("错误类型：")) {
-                            errorType = line.mid(QString("错误类型：").length()).trimmed();
-                        } else if (line.startsWith("关联知识点：")) {
-                            knowledge = line.mid(QString("关联知识点：").length()).trimmed();
-                        } else if (line.startsWith("创建时间：")) {
-                            time = line.mid(QString("创建时间：").length()).trimmed();
-                        }
-                    }
-                }
-            }
+            QString body;
+            const auto fields = NotebookIndex::frontMatter(fullContent, &body);
+            QString errorType = fields.value("错误类型", "/");
+            QString knowledge = fields.value("关联知识点", "/");
+            QString time = fields.value("创建时间", "/");
+            if (errorType.isEmpty()) errorType = "/";
+            if (knowledge.isEmpty()) knowledge = "/";
+            if (time.isEmpty()) time = "/";
 
             // 填充元数据控件
             ui->errorTypeLabel->setText("错误类型：" + errorType);
@@ -581,7 +743,7 @@ void KnowledgeBookWidget::onErrorTreeItemClicked(const QModelIndex &index)
             }
             if (!invalidList.isEmpty()) {
                 if (!displayKnowledge.isEmpty()) displayKnowledge += "; ";
-                displayKnowledge += "⚠已失效: " + invalidList.join(", ");
+                displayKnowledge += "已失效：" + invalidList.join(", ");
             }
             if (displayKnowledge.isEmpty()) displayKnowledge = "/";
             ui->errorKnowledgeLabel->setText("关联知识点：" + displayKnowledge);
@@ -594,7 +756,7 @@ void KnowledgeBookWidget::onErrorTreeItemClicked(const QModelIndex &index)
 
             currentErrorMarkdown = body;
             QString dir = QFileInfo(filePath).absolutePath();
-            ui->errorTextEdit->setHtml(MarkdownParser::toHtml(body, dir));
+            ui->errorTextEdit->setHtml(Theme::darkRichText(MarkdownParser::toHtml(body, dir)));
         }
         ui->errorEditButton->setVisible(true);
         ui->errorSaveButton->setVisible(true);
@@ -644,8 +806,6 @@ void KnowledgeBookWidget::onErrorSaveClicked()
         errorType = errorType.mid(QString("错误类型：").length());
     }
     QStringList allK = selectedKnowledges + invalidKnowledges.values();
-    QString knowledge = allK.join(", ");
-    if (knowledge.isEmpty()) knowledge = "/";
     QString time = ui->errorTimeLabel->text();
     if (time.startsWith("创建时间：")) {
         time = time.mid(QString("创建时间：").length());
@@ -665,25 +825,18 @@ void KnowledgeBookWidget::onErrorSaveClicked()
     if (time.isEmpty() || time == "/") {
         time = QDate::currentDate().toString("yyyy-MM-dd");
     }
-    if (knowledge.isEmpty() || knowledge == "/") {
-        knowledge = "/";
-    }
 
     QFile file(filePath);
     if (file.open(QIODevice::WriteOnly | QIODevice::Text)) {
         QTextStream out(&file);
-        out << "---\n";
-        out << "错误类型：" << errorType << "\n";
-        out << "关联知识点：" << knowledge << "\n";
-        out << "创建时间：" << time << "\n";
-        out << "---\n\n";
-        out << ui->errorTextEdit->toPlainText();
+        out << NotebookIndex::composeFrontMatter(errorType, allK, time,
+                                                 ui->errorTextEdit->toPlainText());
         file.close();
         ui->errorTypeLabel->setText("错误类型：" + errorType);
         ui->errorTimeLabel->setText("创建时间：" + time);
         QString dir = QFileInfo(filePath).absolutePath();
         currentErrorMarkdown = ui->errorTextEdit->toPlainText();
-        ui->errorTextEdit->setHtml(MarkdownParser::toHtml(currentErrorMarkdown, dir));
+        ui->errorTextEdit->setHtml(Theme::darkRichText(MarkdownParser::toHtml(currentErrorMarkdown, dir)));
         ui->errorTextEdit->setReadOnly(true);
         ui->errorTextEdit->clearFocus();
         ui->errorInsertImageButton->setVisible(false);
@@ -766,7 +919,7 @@ bool KnowledgeBookWidget::checkSaveBeforeAction(bool isKnowledgeBase)
 {
     QTextEdit *edit = isKnowledgeBase ? ui->textEdit : ui->errorTextEdit;
 
-    if (!edit->isReadOnly()) {
+    if (!edit->isReadOnly() && edit->document()->isModified()) {
         QMessageBox::StandardButton reply = QMessageBox::question(
             this, "提示",
             "当前内容尚未保存，是否保存后继续？",
@@ -797,7 +950,7 @@ void KnowledgeBookWidget::createCategory(bool isKnowledgeBase)
     // 确定父节点和路径
     QModelIndex index = view->currentIndex();
     QStandardItem *parentItem = model->invisibleRootItem();
-    QString parentPath = isKnowledgeBase ? "./KnowledgeBase" : "./ErrorNotebook";
+    QString parentPath = isKnowledgeBase ? m_index->knowledgeRoot() : m_index->errorRoot();
 
     if (index.isValid()) {
         QStandardItem *item = model->itemFromIndex(index);
@@ -847,7 +1000,7 @@ void KnowledgeBookWidget::createKnowledgeItem(bool isKnowledgeBase)
     QModelIndex index = view->currentIndex();
 
     QStandardItem *categoryItem = model->invisibleRootItem();
-    QString folderPath = isKnowledgeBase ? "./KnowledgeBase" : "./ErrorNotebook";
+    QString folderPath = isKnowledgeBase ? m_index->knowledgeRoot() : m_index->errorRoot();
 
     if (index.isValid()) {
         QStandardItem *item = model->itemFromIndex(index);
@@ -882,14 +1035,13 @@ void KnowledgeBookWidget::createKnowledgeItem(bool isKnowledgeBase)
     QFile file(filePath);
     if (file.open(QIODevice::WriteOnly | QIODevice::Text)) {
         QTextStream out(&file);
+        const QString body = "# " + name + "\n\n";
         if (!isKnowledgeBase) {
-            out << "---\n";
-            out << "错误类型: " << typeName << "\n";
-            out << "关联知识点: \n";
-            out << "创建时间: " << QDate::currentDate().toString("yyyy-MM-dd") << "\n";
-            out << "---\n\n";
+            out << NotebookIndex::composeFrontMatter(
+                typeName, {}, QDate::currentDate().toString("yyyy-MM-dd"), body);
+        } else {
+            out << body;
         }
-        out << "# " << name << "\n\n";
         file.close();
     } else {
         ui->statusLabel->setText("创建失败！");
@@ -929,17 +1081,10 @@ void KnowledgeBookWidget::createKnowledgeItem(bool isKnowledgeBase)
             QString fullContent = newFile.readAll();
             newFile.close();
 
-            QString body = fullContent;
-            QString errorType = typeName;
-            QString knowledge = "/";
-            QString time = QDate::currentDate().toString("yyyy-MM-dd");
-
-            if (fullContent.startsWith("---\n")) {
-                int endIdx = fullContent.indexOf("\n---\n", 4);
-                if (endIdx != -1) {
-                    body = fullContent.mid(endIdx + 6);
-                }
-            }
+            QString body;
+            NotebookIndex::frontMatter(fullContent, &body);
+            const QString errorType = typeName;
+            const QString time = QDate::currentDate().toString("yyyy-MM-dd");
 
             currentErrorMarkdown = body;
             ui->errorTextEdit->setPlainText(body);
@@ -1033,56 +1178,7 @@ void KnowledgeBookWidget::renameItem(bool isKnowledgeBase)
             updatePathsRecursive(item, oldPath, newPath, isKnowledgeBase);
         }
         // 如果是错题本的分类，递归更新其下所有错题的 YAML 错误类型
-        if (!isKnowledgeBase && !isFile) {
-            std::function<void(QStandardItem*)> updateYamlRecursive = [&](QStandardItem *node) {
-                for (int i = 0; i < node->rowCount(); i++) {
-                    QStandardItem *child = node->child(i);
-                    QString childPath = child->data(Qt::UserRole).toString();
-                    if (!childPath.isEmpty()) {
-                        QFile f(childPath);
-                        if (f.open(QIODevice::ReadOnly | QIODevice::Text)) {
-                            QString content = f.readAll();
-                            f.close();
-                            if (content.startsWith("---\n")) {
-                                int endIdx = content.indexOf("\n---\n", 4);
-                                if (endIdx != -1) {
-                                    QStandardItem *temp = child->parent();
-                                    QStringList parts;
-                                    while (temp && temp != errorModel->invisibleRootItem()) {
-                                        parts.prepend(temp->text());
-                                        temp = temp->parent();
-                                    }
-                                    QString newErrorType = parts.join(" / ");
-                                    if (newErrorType.isEmpty()) newErrorType = "/";
-
-                                    QString yamlBlock = content.mid(4, endIdx - 4);
-                                    QStringList lines = yamlBlock.split("\n");
-                                    QStringList newLines;
-                                    for (const QString &line : std::as_const(lines)) {
-                                        if (line.startsWith("错误类型：")) {
-                                            newLines.append("错误类型：" + newErrorType);
-                                        } else {
-                                            newLines.append(line);
-                                        }
-                                    }
-                                    QString newYaml = newLines.join("\n");
-                                    QString newContent = "---\n" + newYaml + "\n---\n\n" + content.mid(endIdx + 6);
-
-                                    if (f.open(QIODevice::WriteOnly | QIODevice::Text)) {
-                                        QTextStream out(&f);
-                                        out << newContent;
-                                        f.close();
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        updateYamlRecursive(child);
-                    }
-                }
-            };
-            updateYamlRecursive(item);
-        }
+        if (!isKnowledgeBase && !isFile) syncErrorTypes(item);
         ui->statusLabel->setText("已重命名");
         QTimer::singleShot(2000, this, [this]() { ui->statusLabel->clear(); });
     } else {
@@ -1212,7 +1308,7 @@ void KnowledgeBookWidget::moveItem(bool isKnowledgeBase)
 
     // 解析目标
     QStandardItem *targetParent = model->invisibleRootItem();
-    QString targetFolderPath = isKnowledgeBase ? "./KnowledgeBase" : "./ErrorNotebook";
+    QString targetFolderPath = isKnowledgeBase ? m_index->knowledgeRoot() : m_index->errorRoot();
 
     if (chosen != "(根目录)") {
         // 按路径查找目标分类节点
@@ -1333,9 +1429,6 @@ void KnowledgeBookWidget::moveItem(bool isKnowledgeBase)
                     out << content;
                     file.close();
                 }
-                QTextStream out(&file);
-                out << content;
-                file.close();
             }
         }
     } else {
@@ -1347,102 +1440,8 @@ void KnowledgeBookWidget::moveItem(bool isKnowledgeBase)
         updatePathsRecursive(item, oldPath, newPath, isKnowledgeBase);
     }
 
-    // 如果是错题本的文件，更新 YAML 中的错误类型
-    if (!isKnowledgeBase && isFile) {
-        QFile errorFile(newPath);
-        if (errorFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
-            QString content = errorFile.readAll();
-            errorFile.close();
-
-            if (content.startsWith("---\n")) {
-                int endIdx = content.indexOf("\n---\n", 4);
-                if (endIdx != -1) {
-                    // 构建新错误类型
-                    QStandardItem *temp = targetParent;
-                    QStringList parts;
-                    while (temp && temp != errorModel->invisibleRootItem()) {
-                        parts.prepend(temp->text());
-                        temp = temp->parent();
-                    }
-                    QString newErrorType = parts.join(" / ");
-                    if (newErrorType.isEmpty()) newErrorType = "/";
-
-                    // 更新错误类型字段
-                    QString yamlBlock = content.mid(4, endIdx - 4);
-                    QStringList lines = yamlBlock.split("\n");
-                    QStringList newLines;
-                    for (const QString &line : std::as_const(lines)) {
-                        if (line.startsWith("错误类型：")) {
-                            newLines.append("错误类型：" + newErrorType);
-                        } else {
-                            newLines.append(line);
-                        }
-                    }
-                    QString newYaml = newLines.join("\n");
-                    QString newContent = "---\n" + newYaml + "\n---\n\n" + content.mid(endIdx + 6);
-
-                    if (errorFile.open(QIODevice::WriteOnly | QIODevice::Text)) {
-                        QTextStream out(&errorFile);
-                        out << newContent;
-                        errorFile.close();
-                    }
-                }
-            }
-        }
-    }
-
-    // 如果是错题本的分类，递归更新其下所有错题的 YAML 错误类型
-    if (!isKnowledgeBase && !isFile) {
-        std::function<void(QStandardItem*)> updateYamlRecursive = [&](QStandardItem *node) {
-            for (int i = 0; i < node->rowCount(); i++) {
-                QStandardItem *child = node->child(i);
-                QString childPath = child->data(Qt::UserRole).toString();
-                if (!childPath.isEmpty()) {
-                    // 是错题文件
-                    QFile f(childPath);
-                    if (f.open(QIODevice::ReadOnly | QIODevice::Text)) {
-                        QString content = f.readAll();
-                        f.close();
-                        if (content.startsWith("---\n")) {
-                            int endIdx = content.indexOf("\n---\n", 4);
-                            if (endIdx != -1) {
-                                QStandardItem *temp = child->parent();
-                                QStringList parts;
-                                while (temp && temp != errorModel->invisibleRootItem()) {
-                                    parts.prepend(temp->text());
-                                    temp = temp->parent();
-                                }
-                                QString newErrorType = parts.join(" / ");
-                                if (newErrorType.isEmpty()) newErrorType = "/";
-
-                                QString yamlBlock = content.mid(4, endIdx - 4);
-                                QStringList lines = yamlBlock.split("\n");
-                                QStringList newLines;
-                                for (const QString &line : std::as_const(lines)) {
-                                    if (line.startsWith("错误类型：")) {
-                                        newLines.append("错误类型：" + newErrorType);
-                                    } else {
-                                        newLines.append(line);
-                                    }
-                                }
-                                QString newYaml = newLines.join("\n");
-                                QString newContent = "---\n" + newYaml + "\n---\n\n" + content.mid(endIdx + 6);
-
-                                if (f.open(QIODevice::WriteOnly | QIODevice::Text)) {
-                                    QTextStream out(&f);
-                                    out << newContent;
-                                    f.close();
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    updateYamlRecursive(child);
-                }
-            }
-        };
-        updateYamlRecursive(item);
-    }
+    // 移动后同步 YAML 中的错误类型（分类则递归）
+    if (!isKnowledgeBase) syncErrorTypes(item);
 
     // 排序 + 展开目标
     sortItemChildren(targetParent);
@@ -1469,23 +1468,6 @@ void KnowledgeBookWidget::moveItem(bool isKnowledgeBase)
 
 // ==================== 搜索功能实现 ====================
 
-void KnowledgeBookWidget::collectAllItems(const QString &dirPath, QList<QPair<QString, QString>> &list)
-{
-    QDir dir(dirPath);
-    QStringList subDirs = dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
-    foreach (const QString &subDir, subDirs) {
-        collectAllItems(dir.filePath(subDir), list);
-    }
-    QStringList mdFiles = dir.entryList(QStringList() << "*.md", QDir::Files);
-    foreach (const QString &mdFile, mdFiles) {
-        QString name = mdFile;
-        name.chop(3);
-        QString relativePath = dir.filePath(mdFile);
-        relativePath.replace("\\", "/");
-        list.append({name, relativePath});
-    }
-}
-
 void KnowledgeBookWidget::onSearchButtonClicked(bool isKnowledgeBase)
 {
     if (!checkSaveBeforeAction(isKnowledgeBase)) return;
@@ -1505,6 +1487,9 @@ void KnowledgeBookWidget::showSearchPopup(bool isKnowledgeBase)
     QWidget *parent = isKnowledgeBase ? ui->tab : ui->tab_2;
 
     searchPopup = new QWidget(parent, Qt::Tool);
+    searchPopup->setObjectName("searchPopup");
+    searchPopup->setAccessibleName(isKnowledgeBase ? QString::fromUtf8("搜索知识库")
+                                                   : QString::fromUtf8("搜索错题本"));
     searchPopup->setWindowFlags(Qt::Tool | Qt::FramelessWindowHint);
     searchPopup->setAttribute(Qt::WA_InputMethodEnabled, true);
     searchPopup->setAttribute(Qt::WA_ShowWithoutActivating, true);
@@ -1522,18 +1507,22 @@ void KnowledgeBookWidget::showSearchPopup(bool isKnowledgeBase)
         searchInput->setPlaceholderText("搜索错题...");
     }
     searchInput->setClearButtonEnabled(true);
+    searchInput->setAccessibleName(searchInput->placeholderText());
     searchInput->setFixedHeight(30);
     layout->addWidget(searchInput);
     connect(searchInput, &QLineEdit::textChanged, this, &KnowledgeBookWidget::onSearchTextChanged);
 
     searchResults = new QListWidget(searchPopup);
     searchResults->setVisible(false);
+    searchResults->setAccessibleName(QString::fromUtf8("搜索结果"));
     layout->addWidget(searchResults);
 
-    connect(searchResults, &QListWidget::itemClicked, this, [this](QListWidgetItem *item) {
-        QString filePath = item->data(Qt::UserRole).toString();
-        onSearchResultClicked(filePath);
-    });
+    const auto openResult = [this](QListWidgetItem *item) {
+        if (!item || !item->flags().testFlag(Qt::ItemIsEnabled)) return;
+        onSearchResultClicked(item->data(Qt::UserRole).toString());
+    };
+    connect(searchResults, &QListWidget::itemClicked, this, openResult);
+    connect(searchResults, &QListWidget::itemActivated, this, openResult);
 
     // 定位在搜索按钮下方
     QPushButton *btn = isKnowledgeBase ? ui->searchButton : ui->errorSearchButton;
@@ -1558,31 +1547,11 @@ void KnowledgeBookWidget::onSearchTextChanged(const QString &text)
     }
 
     searchResults->clear();
-    const QList<QPair<QString, QString>> &source = currentSearchIsKnowledgeBase ? allKnowledgeItems : allErrorItems;
-
-    for (const auto &pair : source) {
-        const QString &name = pair.first;
-        const QString &filePath = pair.second;
-
-        // 搜索文件名
-        if (name.contains(text, Qt::CaseInsensitive)) {
-            QListWidgetItem *item = new QListWidgetItem(name + " — " + buildDisplayPath(filePath));
-            item->setData(Qt::UserRole, filePath);
-            searchResults->addItem(item);
-            continue;
-        }
-
-        // 搜索文件内容
-        QFile file(filePath);
-        if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-            QString content = file.readAll();
-            file.close();
-            if (content.contains(text, Qt::CaseInsensitive)) {
-                QListWidgetItem *item = new QListWidgetItem(name + " — " + buildDisplayPath(filePath));
-                item->setData(Qt::UserRole, filePath);
-                searchResults->addItem(item);
-            }
-        }
+    for (const auto &m : m_index->search(currentSearchIsKnowledgeBase, text)) {
+        QListWidgetItem *item =
+            new QListWidgetItem(m.entry->title + " — " + buildDisplayPath(m.entry->path));
+        item->setData(Qt::UserRole, m.entry->path);
+        searchResults->addItem(item);
     }
 
     if (searchResults->count() > 0) {
@@ -1590,22 +1559,22 @@ void KnowledgeBookWidget::onSearchTextChanged(const QString &text)
         int h = qMin(searchResults->count() * 30, 200);
         searchPopup->setFixedSize(350, 40 + h + 10);
     } else {
-        searchResults->setVisible(false);
-        searchPopup->setFixedSize(350, 40);
+        auto *empty = new QListWidgetItem(QString::fromUtf8("未找到匹配条目"));
+        empty->setFlags(Qt::NoItemFlags);
+        searchResults->addItem(empty);
+        searchResults->setVisible(true);
+        searchPopup->setFixedSize(350, 80);
     }
 }
 
 QString KnowledgeBookWidget::buildDisplayPath(const QString &filePath)
 {
-    QString path = filePath;
-    path.replace("\\", "/");
-    path.replace("./KnowledgeBase/", "");
-    path.replace("./ErrorNotebook/", "");
-    // 去掉文件名
-    int lastSlash = path.lastIndexOf("/");
-    if (lastSlash > 0) path = path.left(lastSlash);
-    else path = "(根目录)";
-    return path;
+    if (const NotebookEntry *e = m_index->byPath(filePath))
+        return e->category.isEmpty() ? "(根目录)" : e->category;
+    QString path = QFileInfo(filePath).absolutePath();
+    path.replace(m_index->knowledgeRoot() + "/", "");
+    path.replace(m_index->errorRoot() + "/", "");
+    return path.isEmpty() ? "(根目录)" : path;
 }
 
 void KnowledgeBookWidget::onSearchResultClicked(const QString &filePath)
@@ -1667,8 +1636,8 @@ void KnowledgeBookWidget::refreshAllItems()
 {
     allKnowledgeItems.clear();
     allErrorItems.clear();
-    collectAllItems("./KnowledgeBase", allKnowledgeItems);
-    collectAllItems("./ErrorNotebook", allErrorItems);
+    for (const auto &e : m_index->knowledge()) allKnowledgeItems.append({e.title, e.path});
+    for (const auto &e : m_index->errors()) allErrorItems.append({e.title, e.path});
 }
 
 void KnowledgeBookWidget::onStatsButtonClicked()
@@ -1683,7 +1652,7 @@ void KnowledgeBookWidget::onStatsButtonClicked()
             statsResults = nullptr;
         }
         statsVisible = false;
-        ui->errorStatsButton->setText("📊 统计推荐");
+        ui->errorStatsButton->setText("统计推荐");
         qApp->removeEventFilter(this);
         return;
     }
@@ -1691,39 +1660,12 @@ void KnowledgeBookWidget::onStatsButtonClicked()
     // 统计
     QMap<QString, int> countMap;
 
-    for (const auto &pair : std::as_const(allErrorItems)) {
-        QFile file(pair.second);
-        if (file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-            QString content = file.readAll();
-            file.close();
-            if (content.startsWith("---\n")) {
-                int endIdx = content.indexOf("\n---\n", 4);
-                if (endIdx != -1) {
-                    QString yamlBlock = content.mid(4, endIdx - 4);
-                    QStringList lines = yamlBlock.split("\n");
-                    for (const QString &line : std::as_const(lines)) {
-                        if (line.startsWith("关联知识点：")) {
-                            QString knowledge = line.mid(QString("关联知识点：").length()).trimmed();
-                            if (!knowledge.isEmpty() && knowledge != "/") {
-                                QStringList items = knowledge.split(QRegularExpression("[,，]"));
-                                for (QString item : std::as_const(items)) {
-                                    item = item.trimmed();
-                                    if (!item.isEmpty()) {
-                                        bool exists = false;
-                                        for (const auto &kp : std::as_const(allKnowledgeItems)) {
-                                            if (kp.first == item) {
-                                                exists = true;
-                                                break;
-                                            }
-                                        }
-                                        if (exists) {
-                                            countMap[item]++;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+    for (const auto &e : m_index->errors()) {
+        for (const QString &link : e.links) {
+            for (const auto &kp : std::as_const(allKnowledgeItems)) {
+                if (kp.first == link) {
+                    countMap[link]++;
+                    break;
                 }
             }
         }
@@ -1747,7 +1689,7 @@ void KnowledgeBookWidget::onStatsButtonClicked()
     QVBoxLayout *layout = new QVBoxLayout(statsPopup);
     layout->setContentsMargins(5, 5, 5, 5);
 
-    QLabel *title = new QLabel("📊 高频出错知识点", statsPopup);
+    QLabel *title = new QLabel("高频出错知识点", statsPopup);
     title->setAlignment(Qt::AlignCenter);
     layout->addWidget(title);
 
@@ -1780,7 +1722,7 @@ void KnowledgeBookWidget::onStatsButtonClicked()
                     statsPopup = nullptr;
                     statsResults = nullptr;
                     statsVisible = false;
-                    ui->errorStatsButton->setText("📊 统计推荐");
+                    ui->errorStatsButton->setText("统计推荐");
                     qApp->removeEventFilter(this);
                     onSearchResultClicked(pair.second);
                     return;
@@ -1797,7 +1739,7 @@ void KnowledgeBookWidget::onStatsButtonClicked()
     statsPopup->show();
 
     statsVisible = true;
-    ui->errorStatsButton->setText("📊 收起统计");
+    ui->errorStatsButton->setText("收起统计");
 
     qApp->installEventFilter(this);
 }
@@ -1813,7 +1755,7 @@ void KnowledgeBookWidget::onScanButtonClicked()
             knowledgeSelectList = nullptr;
         }
         knowledgeSelectVisible = false;
-        ui->scanButton->setText("📋 浏览知识库");
+        ui->scanButton->setText("浏览知识库");
         return;
     }
 
@@ -1839,7 +1781,7 @@ void KnowledgeBookWidget::onScanButtonClicked()
         item->setData(Qt::UserRole, pair.first);
         item->setData(Qt::UserRole + 1, "normal");
         if (selectedKnowledges.contains(pair.first)) {
-            item->setText("✓ " + pair.first + " — " + displayPath);
+            item->setText("已选：" + pair.first + " — " + displayPath);
         }
         knowledgeSelectList->addItem(item);
     }
@@ -1848,14 +1790,14 @@ void KnowledgeBookWidget::onScanButtonClicked()
     if (!invalidKnowledges.isEmpty()) {
         QListWidgetItem *sep = new QListWidgetItem("———— 已失效 ————");
         sep->setFlags(Qt::NoItemFlags);
-        sep->setForeground(QColor(128, 128, 128));
+        sep->setForeground(Theme::mutedText());
         knowledgeSelectList->addItem(sep);
 
         for (const QString &name : std::as_const(invalidKnowledges)) {
-            QListWidgetItem *item = new QListWidgetItem("⚠ " + name + "（点击删除）");
+            QListWidgetItem *item = new QListWidgetItem("已失效：" + name + "（点击删除）");
             item->setData(Qt::UserRole, name);
             item->setData(Qt::UserRole + 1, "invalid");
-            item->setForeground(QColor(128, 128, 128));
+            item->setForeground(Theme::mutedText());
             knowledgeSelectList->addItem(item);
         }
     }
@@ -1881,7 +1823,7 @@ void KnowledgeBookWidget::onScanButtonClicked()
                 if (!selectedKnowledges.contains(name)) {
                     selectedKnowledges.append(name);
                 }
-                item->setText("✓ " + name + " — " + displayPath);
+                item->setText("已选：" + name + " — " + displayPath);
             }
             // 更新 label
             QStringList normalList = selectedKnowledges;
@@ -1890,7 +1832,7 @@ void KnowledgeBookWidget::onScanButtonClicked()
             if (!normalList.isEmpty()) displayKnowledge += normalList.join(", ");
             if (!invalidList.isEmpty()) {
                 if (!displayKnowledge.isEmpty()) displayKnowledge += "; ";
-                displayKnowledge += "⚠已失效: " + invalidList.join(", ");
+                displayKnowledge += "已失效：" + invalidList.join(", ");
             }
             if (displayKnowledge.isEmpty()) displayKnowledge = "/";
             ui->errorKnowledgeLabel->setText("关联知识点：" + displayKnowledge);
@@ -1908,7 +1850,7 @@ void KnowledgeBookWidget::onScanButtonClicked()
                     if (!normalList.isEmpty()) displayKnowledge += normalList.join(", ");
                     if (!invalidList.isEmpty()) {
                         if (!displayKnowledge.isEmpty()) displayKnowledge += "; ";
-                        displayKnowledge += "⚠已失效: " + invalidList.join(", ");
+                        displayKnowledge += "已失效：" + invalidList.join(", ");
                     }
                     if (displayKnowledge.isEmpty()) displayKnowledge = "/";
                     ui->errorKnowledgeLabel->setText("关联知识点：" + displayKnowledge);
@@ -1925,7 +1867,7 @@ void KnowledgeBookWidget::onScanButtonClicked()
     knowledgeSelectPopup->show();
 
     knowledgeSelectVisible = true;
-    ui->scanButton->setText("📋 收起列表");
+    ui->scanButton->setText("收起列表");
 
     qApp->installEventFilter(this);
 }

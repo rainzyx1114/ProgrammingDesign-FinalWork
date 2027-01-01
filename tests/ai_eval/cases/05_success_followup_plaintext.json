@@ -1,0 +1,16 @@
+{
+  "name": "success_followup_plaintext",
+  "kind": "success",
+  "allowPlainText": true,
+  "request": {
+    "source": "def append(item, box=[]):\n    box.append(item)\n    return box\n",
+    "context": "语言: python\n后端: python_tracer，共 6 步\n"
+  },
+  "response": "{\"id\": \"chatcmpl-eval\", \"object\": \"chat.completion\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"这是因为 Python 的默认参数在函数**定义时**只求值一次，之后每次调用共享同一个列表对象。改用 `box=None` 并在函数体内新建列表即可。\"}, \"finish_reason\": \"stop\"}]}",
+  "expect": {
+    "parseSuccess": true,
+    "fieldNonEmpty": [
+      "explanation"
+    ]
+  }
+}

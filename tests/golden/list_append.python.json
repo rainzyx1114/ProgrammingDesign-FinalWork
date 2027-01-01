@@ -1,0 +1,1484 @@
+{
+  "backend": "python_tracer",
+  "diagnostics": [],
+  "language": "python",
+  "stdoutFull": "nums = [0, 1, 4, 9, 16]\ntotal = 30\n",
+  "steps": [
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "call",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "<module>",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "<module>",
+      "line": 0,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 0
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "line",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "<module>",
+          "line": 1,
+          "locals": []
+        }
+      ],
+      "function": "<module>",
+      "line": 1,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 1
+    },
+    {
+      "addedIds": [
+        "o1"
+      ],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "line",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "<module>",
+          "line": 2,
+          "locals": [
+            {
+              "name": "nums",
+              "type": "list",
+              "value": {
+                "display": "[]",
+                "id": "o1",
+                "kind": "container",
+                "refId": "o1"
+              }
+            }
+          ]
+        }
+      ],
+      "function": "<module>",
+      "line": 2,
+      "objects": [
+        {
+          "alternatives": [],
+          "confidence": 1.0,
+          "edges": [],
+          "elements": [],
+          "explanation": "类型 list 直接对应该结构",
+          "id": "o1",
+          "kind": "list",
+          "kindHint": "list",
+          "totalSize": 0,
+          "truncated": false,
+          "typeName": "list"
+        }
+      ],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 2
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "line",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "<module>",
+          "line": 3,
+          "locals": [
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "0",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "nums",
+              "type": "list",
+              "value": {
+                "display": "[]",
+                "id": "o1",
+                "kind": "container",
+                "refId": "o1"
+              }
+            }
+          ]
+        }
+      ],
+      "function": "<module>",
+      "line": 3,
+      "objects": [
+        {
+          "alternatives": [],
+          "confidence": 1.0,
+          "edges": [],
+          "elements": [],
+          "explanation": "类型 list 直接对应该结构",
+          "id": "o1",
+          "kind": "list",
+          "kindHint": "list",
+          "totalSize": 0,
+          "truncated": false,
+          "typeName": "list"
+        }
+      ],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 3
+    },
+    {
+      "addedIds": [],
+      "changedIds": [
+        "o1"
+      ],
+      "diagnostic": "",
+      "event": "line",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "<module>",
+          "line": 2,
+          "locals": [
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "0",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "nums",
+              "type": "list",
+              "value": {
+                "display": "[0]",
+                "id": "o1",
+                "kind": "container",
+                "refId": "o1"
+              }
+            }
+          ]
+        }
+      ],
+      "function": "<module>",
+      "line": 2,
+      "objects": [
+        {
+          "alternatives": [],
+          "confidence": 1.0,
+          "edges": [],
+          "elements": [
+            {
+              "key": "0",
+              "role": "tail",
+              "value": {
+                "display": "0",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ],
+          "explanation": "类型 list 直接对应该结构",
+          "id": "o1",
+          "kind": "list",
+          "kindHint": "list",
+          "totalSize": 1,
+          "truncated": false,
+          "typeName": "list"
+        }
+      ],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 4
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "line",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "<module>",
+          "line": 3,
+          "locals": [
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "1",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "nums",
+              "type": "list",
+              "value": {
+                "display": "[0]",
+                "id": "o1",
+                "kind": "container",
+                "refId": "o1"
+              }
+            }
+          ]
+        }
+      ],
+      "function": "<module>",
+      "line": 3,
+      "objects": [
+        {
+          "alternatives": [],
+          "confidence": 1.0,
+          "edges": [],
+          "elements": [
+            {
+              "key": "0",
+              "role": "tail",
+              "value": {
+                "display": "0",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ],
+          "explanation": "类型 list 直接对应该结构",
+          "id": "o1",
+          "kind": "list",
+          "kindHint": "list",
+          "totalSize": 1,
+          "truncated": false,
+          "typeName": "list"
+        }
+      ],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 5
+    },
+    {
+      "addedIds": [],
+      "changedIds": [
+        "o1"
+      ],
+      "diagnostic": "",
+      "event": "line",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "<module>",
+          "line": 2,
+          "locals": [
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "1",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "nums",
+              "type": "list",
+              "value": {
+                "display": "[0, 1]",
+                "id": "o1",
+                "kind": "container",
+                "refId": "o1"
+              }
+            }
+          ]
+        }
+      ],
+      "function": "<module>",
+      "line": 2,
+      "objects": [
+        {
+          "alternatives": [],
+          "confidence": 1.0,
+          "edges": [],
+          "elements": [
+            {
+              "key": "0",
+              "role": "head",
+              "value": {
+                "display": "0",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "1",
+              "role": "tail",
+              "value": {
+                "display": "1",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ],
+          "explanation": "类型 list 直接对应该结构",
+          "id": "o1",
+          "kind": "list",
+          "kindHint": "list",
+          "totalSize": 2,
+          "truncated": false,
+          "typeName": "list"
+        }
+      ],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 6
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "line",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "<module>",
+          "line": 3,
+          "locals": [
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "2",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "nums",
+              "type": "list",
+              "value": {
+                "display": "[0, 1]",
+                "id": "o1",
+                "kind": "container",
+                "refId": "o1"
+              }
+            }
+          ]
+        }
+      ],
+      "function": "<module>",
+      "line": 3,
+      "objects": [
+        {
+          "alternatives": [],
+          "confidence": 1.0,
+          "edges": [],
+          "elements": [
+            {
+              "key": "0",
+              "role": "head",
+              "value": {
+                "display": "0",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "1",
+              "role": "tail",
+              "value": {
+                "display": "1",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ],
+          "explanation": "类型 list 直接对应该结构",
+          "id": "o1",
+          "kind": "list",
+          "kindHint": "list",
+          "totalSize": 2,
+          "truncated": false,
+          "typeName": "list"
+        }
+      ],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 7
+    },
+    {
+      "addedIds": [],
+      "changedIds": [
+        "o1"
+      ],
+      "diagnostic": "",
+      "event": "line",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "<module>",
+          "line": 2,
+          "locals": [
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "2",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "nums",
+              "type": "list",
+              "value": {
+                "display": "[0, 1, 4]",
+                "id": "o1",
+                "kind": "container",
+                "refId": "o1"
+              }
+            }
+          ]
+        }
+      ],
+      "function": "<module>",
+      "line": 2,
+      "objects": [
+        {
+          "alternatives": [],
+          "confidence": 1.0,
+          "edges": [],
+          "elements": [
+            {
+              "key": "0",
+              "role": "head",
+              "value": {
+                "display": "0",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "1",
+              "role": "",
+              "value": {
+                "display": "1",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "2",
+              "role": "tail",
+              "value": {
+                "display": "4",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ],
+          "explanation": "类型 list 直接对应该结构",
+          "id": "o1",
+          "kind": "list",
+          "kindHint": "list",
+          "totalSize": 3,
+          "truncated": false,
+          "typeName": "list"
+        }
+      ],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 8
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "line",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "<module>",
+          "line": 3,
+          "locals": [
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "3",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "nums",
+              "type": "list",
+              "value": {
+                "display": "[0, 1, 4]",
+                "id": "o1",
+                "kind": "container",
+                "refId": "o1"
+              }
+            }
+          ]
+        }
+      ],
+      "function": "<module>",
+      "line": 3,
+      "objects": [
+        {
+          "alternatives": [],
+          "confidence": 1.0,
+          "edges": [],
+          "elements": [
+            {
+              "key": "0",
+              "role": "head",
+              "value": {
+                "display": "0",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "1",
+              "role": "",
+              "value": {
+                "display": "1",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "2",
+              "role": "tail",
+              "value": {
+                "display": "4",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ],
+          "explanation": "类型 list 直接对应该结构",
+          "id": "o1",
+          "kind": "list",
+          "kindHint": "list",
+          "totalSize": 3,
+          "truncated": false,
+          "typeName": "list"
+        }
+      ],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 9
+    },
+    {
+      "addedIds": [],
+      "changedIds": [
+        "o1"
+      ],
+      "diagnostic": "",
+      "event": "line",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "<module>",
+          "line": 2,
+          "locals": [
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "3",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "nums",
+              "type": "list",
+              "value": {
+                "display": "[0, 1, 4, 9]",
+                "id": "o1",
+                "kind": "container",
+                "refId": "o1"
+              }
+            }
+          ]
+        }
+      ],
+      "function": "<module>",
+      "line": 2,
+      "objects": [
+        {
+          "alternatives": [],
+          "confidence": 1.0,
+          "edges": [],
+          "elements": [
+            {
+              "key": "0",
+              "role": "head",
+              "value": {
+                "display": "0",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "1",
+              "role": "",
+              "value": {
+                "display": "1",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "2",
+              "role": "",
+              "value": {
+                "display": "4",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "3",
+              "role": "tail",
+              "value": {
+                "display": "9",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ],
+          "explanation": "类型 list 直接对应该结构",
+          "id": "o1",
+          "kind": "list",
+          "kindHint": "list",
+          "totalSize": 4,
+          "truncated": false,
+          "typeName": "list"
+        }
+      ],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 10
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "line",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "<module>",
+          "line": 3,
+          "locals": [
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "4",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "nums",
+              "type": "list",
+              "value": {
+                "display": "[0, 1, 4, 9]",
+                "id": "o1",
+                "kind": "container",
+                "refId": "o1"
+              }
+            }
+          ]
+        }
+      ],
+      "function": "<module>",
+      "line": 3,
+      "objects": [
+        {
+          "alternatives": [],
+          "confidence": 1.0,
+          "edges": [],
+          "elements": [
+            {
+              "key": "0",
+              "role": "head",
+              "value": {
+                "display": "0",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "1",
+              "role": "",
+              "value": {
+                "display": "1",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "2",
+              "role": "",
+              "value": {
+                "display": "4",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "3",
+              "role": "tail",
+              "value": {
+                "display": "9",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ],
+          "explanation": "类型 list 直接对应该结构",
+          "id": "o1",
+          "kind": "list",
+          "kindHint": "list",
+          "totalSize": 4,
+          "truncated": false,
+          "typeName": "list"
+        }
+      ],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 11
+    },
+    {
+      "addedIds": [],
+      "changedIds": [
+        "o1"
+      ],
+      "diagnostic": "",
+      "event": "line",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "<module>",
+          "line": 2,
+          "locals": [
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "4",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "nums",
+              "type": "list",
+              "value": {
+                "display": "[0, 1, 4, 9, 16]",
+                "id": "o1",
+                "kind": "container",
+                "refId": "o1"
+              }
+            }
+          ]
+        }
+      ],
+      "function": "<module>",
+      "line": 2,
+      "objects": [
+        {
+          "alternatives": [],
+          "confidence": 1.0,
+          "edges": [],
+          "elements": [
+            {
+              "key": "0",
+              "role": "head",
+              "value": {
+                "display": "0",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "1",
+              "role": "",
+              "value": {
+                "display": "1",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "2",
+              "role": "",
+              "value": {
+                "display": "4",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "3",
+              "role": "",
+              "value": {
+                "display": "9",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "4",
+              "role": "tail",
+              "value": {
+                "display": "16",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ],
+          "explanation": "类型 list 直接对应该结构",
+          "id": "o1",
+          "kind": "list",
+          "kindHint": "list",
+          "totalSize": 5,
+          "truncated": false,
+          "typeName": "list"
+        }
+      ],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 12
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "line",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "<module>",
+          "line": 5,
+          "locals": [
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "4",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "nums",
+              "type": "list",
+              "value": {
+                "display": "[0, 1, 4, 9, 16]",
+                "id": "o1",
+                "kind": "container",
+                "refId": "o1"
+              }
+            }
+          ]
+        }
+      ],
+      "function": "<module>",
+      "line": 5,
+      "objects": [
+        {
+          "alternatives": [],
+          "confidence": 1.0,
+          "edges": [],
+          "elements": [
+            {
+              "key": "0",
+              "role": "head",
+              "value": {
+                "display": "0",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "1",
+              "role": "",
+              "value": {
+                "display": "1",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "2",
+              "role": "",
+              "value": {
+                "display": "4",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "3",
+              "role": "",
+              "value": {
+                "display": "9",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "4",
+              "role": "tail",
+              "value": {
+                "display": "16",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ],
+          "explanation": "类型 list 直接对应该结构",
+          "id": "o1",
+          "kind": "list",
+          "kindHint": "list",
+          "totalSize": 5,
+          "truncated": false,
+          "typeName": "list"
+        }
+      ],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 13
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "line",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "<module>",
+          "line": 6,
+          "locals": [
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "4",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "nums",
+              "type": "list",
+              "value": {
+                "display": "[0, 1, 4, 9, 16]",
+                "id": "o1",
+                "kind": "container",
+                "refId": "o1"
+              }
+            },
+            {
+              "name": "total",
+              "type": "int",
+              "value": {
+                "display": "30",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        }
+      ],
+      "function": "<module>",
+      "line": 6,
+      "objects": [
+        {
+          "alternatives": [],
+          "confidence": 1.0,
+          "edges": [],
+          "elements": [
+            {
+              "key": "0",
+              "role": "head",
+              "value": {
+                "display": "0",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "1",
+              "role": "",
+              "value": {
+                "display": "1",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "2",
+              "role": "",
+              "value": {
+                "display": "4",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "3",
+              "role": "",
+              "value": {
+                "display": "9",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "4",
+              "role": "tail",
+              "value": {
+                "display": "16",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ],
+          "explanation": "类型 list 直接对应该结构",
+          "id": "o1",
+          "kind": "list",
+          "kindHint": "list",
+          "totalSize": 5,
+          "truncated": false,
+          "typeName": "list"
+        }
+      ],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 14
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "line",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "<module>",
+          "line": 7,
+          "locals": [
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "4",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "nums",
+              "type": "list",
+              "value": {
+                "display": "[0, 1, 4, 9, 16]",
+                "id": "o1",
+                "kind": "container",
+                "refId": "o1"
+              }
+            },
+            {
+              "name": "total",
+              "type": "int",
+              "value": {
+                "display": "30",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        }
+      ],
+      "function": "<module>",
+      "line": 7,
+      "objects": [
+        {
+          "alternatives": [],
+          "confidence": 1.0,
+          "edges": [],
+          "elements": [
+            {
+              "key": "0",
+              "role": "head",
+              "value": {
+                "display": "0",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "1",
+              "role": "",
+              "value": {
+                "display": "1",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "2",
+              "role": "",
+              "value": {
+                "display": "4",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "3",
+              "role": "",
+              "value": {
+                "display": "9",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "4",
+              "role": "tail",
+              "value": {
+                "display": "16",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ],
+          "explanation": "类型 list 直接对应该结构",
+          "id": "o1",
+          "kind": "list",
+          "kindHint": "list",
+          "totalSize": 5,
+          "truncated": false,
+          "typeName": "list"
+        }
+      ],
+      "removedIds": [],
+      "stdoutDelta": "nums = [0, 1, 4, 9, 16]\n",
+      "stepIndex": 15
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "return",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "<module>",
+          "line": 7,
+          "locals": [
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "4",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "nums",
+              "type": "list",
+              "value": {
+                "display": "[0, 1, 4, 9, 16]",
+                "id": "o1",
+                "kind": "container",
+                "refId": "o1"
+              }
+            },
+            {
+              "name": "total",
+              "type": "int",
+              "value": {
+                "display": "30",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        }
+      ],
+      "function": "<module>",
+      "line": 7,
+      "objects": [
+        {
+          "alternatives": [],
+          "confidence": 1.0,
+          "edges": [],
+          "elements": [
+            {
+              "key": "0",
+              "role": "head",
+              "value": {
+                "display": "0",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "1",
+              "role": "",
+              "value": {
+                "display": "1",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "2",
+              "role": "",
+              "value": {
+                "display": "4",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "3",
+              "role": "",
+              "value": {
+                "display": "9",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "4",
+              "role": "tail",
+              "value": {
+                "display": "16",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ],
+          "explanation": "类型 list 直接对应该结构",
+          "id": "o1",
+          "kind": "list",
+          "kindHint": "list",
+          "totalSize": 5,
+          "truncated": false,
+          "typeName": "list"
+        }
+      ],
+      "removedIds": [],
+      "stdoutDelta": "total = 30\n",
+      "stepIndex": 16
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "program_end",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "<module>",
+          "line": 7,
+          "locals": [
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "4",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "nums",
+              "type": "list",
+              "value": {
+                "display": "[0, 1, 4, 9, 16]",
+                "id": "o1",
+                "kind": "container",
+                "refId": "o1"
+              }
+            },
+            {
+              "name": "total",
+              "type": "int",
+              "value": {
+                "display": "30",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        }
+      ],
+      "function": "",
+      "line": 0,
+      "objects": [
+        {
+          "alternatives": [],
+          "confidence": 1.0,
+          "edges": [],
+          "elements": [
+            {
+              "key": "0",
+              "role": "head",
+              "value": {
+                "display": "0",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "1",
+              "role": "",
+              "value": {
+                "display": "1",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "2",
+              "role": "",
+              "value": {
+                "display": "4",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "3",
+              "role": "",
+              "value": {
+                "display": "9",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "key": "4",
+              "role": "tail",
+              "value": {
+                "display": "16",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ],
+          "explanation": "类型 list 直接对应该结构",
+          "id": "o1",
+          "kind": "list",
+          "kindHint": "list",
+          "totalSize": 5,
+          "truncated": false,
+          "typeName": "list"
+        }
+      ],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 17
+    }
+  ]
+}

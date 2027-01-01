@@ -1,0 +1,34 @@
+nlohmann/json — JSON for Modern C++
+Version: 3.11.3
+Source: https://github.com/nlohmann/json
+File in this repo: third_party/nlohmann/json.hpp (single-header release asset)
+SPDX-License-Identifier: MIT
+
+What it does in this project:
+  Parses and serializes JSON for the tracer NDJSON protocol (tracers/*.py ->
+  code_analysis/src/backends/*), and for building/parsing AI chat-completion
+  requests and responses in code_analysis/src/ai_analyzer.cpp. In particular it
+  handles \uXXXX escape decoding, which the previous hand-rolled parser did not.
+
+--------------------------------------------------------------------------
+MIT License
+
+Copyright (c) 2013-2023 Niels Lohmann <http://nlohmann.me>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

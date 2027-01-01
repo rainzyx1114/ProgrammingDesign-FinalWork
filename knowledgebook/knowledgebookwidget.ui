@@ -45,7 +45,7 @@
                 </sizepolicy>
                </property>
                <property name="text">
-                <string>🔍</string>
+                <string>搜索</string>
                </property>
               </widget>
              </item>
@@ -129,7 +129,7 @@
              <item>
               <widget class="QPushButton" name="errorSearchButton">
                <property name="text">
-                <string>🔍</string>
+                <string>搜索</string>
                </property>
               </widget>
              </item>
@@ -156,7 +156,7 @@
              <item>
               <widget class="QPushButton" name="errorStatsButton">
                <property name="text">
-                <string>📊 统计推荐</string>
+                <string>统计推荐</string>
                </property>
               </widget>
              </item>
@@ -210,7 +210,7 @@
                 <item>
                  <widget class="QPushButton" name="scanButton">
                   <property name="text">
-                   <string>📋 浏览知识库</string>
+                   <string>浏览知识库</string>
                   </property>
                  </widget>
                 </item>

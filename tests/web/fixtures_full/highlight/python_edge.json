@@ -1,0 +1,4 @@
+{
+ "lang": "python",
+ "source": "x = '''hello'''\ny = \"a\" # comment 'quote' /* not block\n列表print print列表\nprint(1)\n/* plain in python */"
+}

@@ -1,0 +1,62 @@
+{
+ "language": "cpp",
+ "backend": "fixture",
+ "steps": [
+  {
+   "stepIndex": 0,
+   "event": "line",
+   "line": 1,
+   "function": "main",
+   "frames": [],
+   "objects": [
+    {
+     "id": "o1",
+     "typeName": "std::vector<int>",
+     "elements": [
+      {
+       "key": "0",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "0"
+       }
+      },
+      {
+       "key": "1",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "1"
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    },
+    {
+     "id": "o2",
+     "typeName": "Holder",
+     "elements": [
+      {
+       "key": "ptr",
+       "role": "",
+       "value": {
+        "kind": "ref",
+        "display": "ptr",
+        "refId": "o1"
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    }
+   ]
+  }
+ ],
+ "diagnostics": [],
+ "stdoutFull": ""
+}

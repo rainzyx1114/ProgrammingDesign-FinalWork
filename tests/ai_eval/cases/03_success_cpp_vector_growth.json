@@ -1,0 +1,18 @@
+{
+  "name": "success_cpp_vector_growth",
+  "kind": "success",
+  "allowPlainText": false,
+  "request": {
+    "source": "#include <vector>\nint main() {\n    std::vector<int> v;\n    for (int i = 1; i <= 4; ++i) v.push_back(i * 10);\n    return 0;\n}\n",
+    "context": "语言: cpp\n后端: gdb，共 14 步\n【当前步】第10步 · 第4行 · main · 执行到新的一行 | 变量: i=4, v=[10, 20, 30]\n=== 数据结构摘要 ===\no1 std::vector<int> → 数组/线性表（规模 3）\n"
+  },
+  "response": "{\"id\": \"chatcmpl-eval\", \"object\": \"chat.completion\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"{\\\"explanation\\\": \\\"main 用循环向 vector 追加 4 个元素，演示动态数组的增长。\\\", \\\"stepByStep\\\": \\\"第4行每轮调用 push_back：v 从 [10] 逐步变为 [10, 20, 30]，本轮 i=4，将追加 40，最终得到 [10, 20, 30, 40]。\\\", \\\"suggestions\\\": \\\"若已知元素个数，可先 reserve 减少扩容次数。\\\", \\\"potentialBugs\\\": \\\"本轨迹未见越界或迭代器失效问题。\\\", \\\"concepts\\\": \\\"动态数组、摊还复杂度、STL 容器。\\\"}\"}, \"finish_reason\": \"stop\"}]}",
+  "expect": {
+    "parseSuccess": true,
+    "grounded": true,
+    "fieldNonEmpty": [
+      "explanation",
+      "stepByStep"
+    ]
+  }
+}

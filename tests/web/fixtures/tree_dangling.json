@@ -1,0 +1,52 @@
+{
+ "language": "cpp",
+ "backend": "fixture",
+ "steps": [
+  {
+   "stepIndex": 0,
+   "event": "line",
+   "line": 1,
+   "function": "main",
+   "frames": [],
+   "objects": [
+    {
+     "id": "o1",
+     "typeName": "TreeNode",
+     "elements": [
+      {
+       "key": "val",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "1"
+       }
+      },
+      {
+       "key": "left",
+       "role": "",
+       "value": {
+        "kind": "ref",
+        "display": "ptr",
+        "refId": "oX"
+       }
+      },
+      {
+       "key": "right",
+       "role": "",
+       "value": {
+        "kind": "none",
+        "display": ""
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    }
+   ]
+  }
+ ],
+ "diagnostics": [],
+ "stdoutFull": ""
+}

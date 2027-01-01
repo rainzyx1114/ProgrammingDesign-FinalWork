@@ -1,6 +1,8 @@
 #include "executor.h"
 #include "class_model.h"
+#include <climits>
 #include <set>
+#include <stdexcept>
 
 ExecutorVisitor::ExecutorVisitor(std::shared_ptr<Memory> mem,
                                std::shared_ptr<SymbolTable> sym,
@@ -579,7 +581,12 @@ Value ExecutorVisitor::applyBinaryOp(const std::string& op, const Value& left, c
         if (left.type == Value::FLOAT || right.type == Value::FLOAT) {
             return Value(left.toFloat() / right.toFloat());
         } else {
-            return Value(left.toInt() / right.toInt());
+            const int l = left.toInt();
+            const int r = right.toInt();
+            // Hardware SIGFPE would kill the whole process, GUI included.
+            if (r == 0 || (l == INT_MIN && r == -1))
+                throw std::runtime_error("整数除法溢出或除以零");
+            return Value(l / r);
         }
     } else if (op == "==") {
         if (left.type == Value::INT && right.type == Value::INT) {
@@ -794,6 +801,12 @@ ObjectView ExecutorVisitor::buildObjectViewFromObject(
 
 // Trace collection helpers
 void ExecutorVisitor::recordSnapshot(const std::string& event, int lineNumber, const Value* returnedValue) {
+    if (stepBudgetHit) return;
+    if (stepBudget > 0 && static_cast<int>(executionTrace.size()) >= stepBudget) {
+        stepBudgetHit = true;
+        shouldReturn = true;  // unwinds blocks and stops loops
+        return;
+    }
     Stepsnapshot snap;
     snap.stepIndex = static_cast<int>(executionTrace.size());
     snap.event = event;
@@ -973,4 +986,12 @@ int Executor::getNextLine() const {
 
 std::vector<Stepsnapshot> Executor::getExecutionTrace() const {
     return visitor->getExecutionTrace();
+}
+
+void Executor::setStepBudget(int steps) {
+    visitor->setStepBudget(steps);
+}
+
+bool Executor::hitStepBudget() const {
+    return visitor->hitStepBudget();
 }

@@ -1,0 +1,261 @@
+{
+ "language": "cpp",
+ "backend": "fixture",
+ "steps": [
+  {
+   "stepIndex": 0,
+   "event": "line",
+   "line": 1,
+   "function": "main",
+   "frames": [],
+   "objects": [
+    {
+     "id": "o1",
+     "typeName": "TreeNode",
+     "elements": [
+      {
+       "key": "val",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "4"
+       }
+      },
+      {
+       "key": "left",
+       "role": "",
+       "value": {
+        "kind": "ref",
+        "display": "ptr",
+        "refId": "o2"
+       }
+      },
+      {
+       "key": "right",
+       "role": "",
+       "value": {
+        "kind": "ref",
+        "display": "ptr",
+        "refId": "o3"
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    },
+    {
+     "id": "o2",
+     "typeName": "TreeNode",
+     "elements": [
+      {
+       "key": "val",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "2"
+       }
+      },
+      {
+       "key": "left",
+       "role": "",
+       "value": {
+        "kind": "ref",
+        "display": "ptr",
+        "refId": "o4"
+       }
+      },
+      {
+       "key": "right",
+       "role": "",
+       "value": {
+        "kind": "ref",
+        "display": "ptr",
+        "refId": "o5"
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    },
+    {
+     "id": "o3",
+     "typeName": "TreeNode",
+     "elements": [
+      {
+       "key": "val",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "6"
+       }
+      },
+      {
+       "key": "left",
+       "role": "",
+       "value": {
+        "kind": "ref",
+        "display": "ptr",
+        "refId": "o6"
+       }
+      },
+      {
+       "key": "right",
+       "role": "",
+       "value": {
+        "kind": "ref",
+        "display": "ptr",
+        "refId": "o7"
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    },
+    {
+     "id": "o4",
+     "typeName": "TreeNode",
+     "elements": [
+      {
+       "key": "val",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "1"
+       }
+      },
+      {
+       "key": "left",
+       "role": "",
+       "value": {
+        "kind": "none",
+        "display": ""
+       }
+      },
+      {
+       "key": "right",
+       "role": "",
+       "value": {
+        "kind": "none",
+        "display": ""
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    },
+    {
+     "id": "o5",
+     "typeName": "TreeNode",
+     "elements": [
+      {
+       "key": "val",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "3"
+       }
+      },
+      {
+       "key": "left",
+       "role": "",
+       "value": {
+        "kind": "none",
+        "display": ""
+       }
+      },
+      {
+       "key": "right",
+       "role": "",
+       "value": {
+        "kind": "none",
+        "display": ""
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    },
+    {
+     "id": "o6",
+     "typeName": "TreeNode",
+     "elements": [
+      {
+       "key": "val",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "5"
+       }
+      },
+      {
+       "key": "left",
+       "role": "",
+       "value": {
+        "kind": "none",
+        "display": ""
+       }
+      },
+      {
+       "key": "right",
+       "role": "",
+       "value": {
+        "kind": "none",
+        "display": ""
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    },
+    {
+     "id": "o7",
+     "typeName": "TreeNode",
+     "elements": [
+      {
+       "key": "val",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "7"
+       }
+      },
+      {
+       "key": "left",
+       "role": "",
+       "value": {
+        "kind": "none",
+        "display": ""
+       }
+      },
+      {
+       "key": "right",
+       "role": "",
+       "value": {
+        "kind": "none",
+        "display": ""
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    }
+   ]
+  }
+ ],
+ "diagnostics": [],
+ "stdoutFull": ""
+}

@@ -1,4 +1,6 @@
 #include "codeeditor.h"
+#include "theme.h"
+
 #include <QPainter>
 #include <QTextFormat>
 #include <QScrollBar>
@@ -102,7 +104,7 @@ void CodeEditor::highlightCurrentLine()
 void CodeEditor::lineNumberAreaPaintEvent(QPaintEvent *event)
 {
     QPainter painter(lineNumberArea);
-    painter.fillRect(event->rect(), QColor("#1E1E1E")); // 与编辑器背景一致
+    painter.fillRect(event->rect(), Theme::background());
 
     QTextBlock block = firstVisibleBlock();
     int blockNumber = block.blockNumber();
@@ -118,7 +120,7 @@ void CodeEditor::lineNumberAreaPaintEvent(QPaintEvent *event)
             int lineNumber = blockNumber + 1; // 1-based 行号
 
             // 绘制行号
-            painter.setPen(QColor("#858585")); // VS Code 风格行号颜色
+            painter.setPen(Theme::mutedText());
             QString number = QString::number(lineNumber);
             painter.setFont(font());
             painter.drawText(QRect(arrowWidth, static_cast<int>(top),
@@ -129,7 +131,7 @@ void CodeEditor::lineNumberAreaPaintEvent(QPaintEvent *event)
             // 绘制红色箭头（当前执行行）
             if (m_currentLine > 0 && lineNumber == m_currentLine) {
                 painter.setPen(Qt::NoPen);
-                painter.setBrush(QColor("#FF4444"));
+                painter.setBrush(Theme::danger());
 
                 int centerY = static_cast<int>(top + (bottom - top) / 2.0);
                 int arrowX = 4;
@@ -142,10 +144,22 @@ void CodeEditor::lineNumberAreaPaintEvent(QPaintEvent *event)
                 painter.drawPolygon(arrow);
             }
 
+            // 诊断行：红色感叹号，和两个执行箭头区分开
+            if (m_errorLine > 0 && lineNumber == m_errorLine) {
+                painter.setPen(Theme::danger());
+                QFont bold = font();
+                bold.setBold(true);
+                painter.setFont(bold);
+                painter.drawText(QRect(0, static_cast<int>(top), arrowWidth,
+                                       static_cast<int>(bottom - top)),
+                                 Qt::AlignCenter, QStringLiteral("!"));
+                painter.setFont(font());
+            }
+
             // 绘制绿色箭头（下一条要执行的行）
             if (m_nextLine > 0 && lineNumber == m_nextLine) {
                 painter.setPen(Qt::NoPen);
-                painter.setBrush(QColor("#44CC44"));
+                painter.setBrush(Theme::success());
 
                 int centerY = static_cast<int>(top + (bottom - top) / 2.0);
                 int arrowX = 4;
@@ -173,6 +187,24 @@ void CodeEditor::setCurrentLine(int line)
 
     // 高亮当前执行行背景
     QList<QTextEdit::ExtraSelection> extraSelections;
+    const auto translucent = [](QColor color, int alpha) {
+        color.setAlpha(alpha);
+        return color;
+    };
+
+    if (m_errorLine > 0) {
+        QTextBlock block = document()->findBlockByNumber(m_errorLine - 1);
+        if (block.isValid()) {
+            QTextCursor cursor(block);
+            cursor.select(QTextCursor::LineUnderCursor);
+
+            QTextEdit::ExtraSelection errorSel;
+            errorSel.cursor = cursor;
+            errorSel.format.setBackground(translucent(Theme::danger(), 70));
+            errorSel.format.setProperty(QTextFormat::FullWidthSelection, true);
+            extraSelections.append(errorSel);
+        }
+    }
 
     if (m_currentLine > 0) {
         QTextBlock block = document()->findBlockByNumber(m_currentLine - 1);
@@ -182,7 +214,7 @@ void CodeEditor::setCurrentLine(int line)
 
             QTextEdit::ExtraSelection currentSel;
             currentSel.cursor = cursor;
-            currentSel.format.setBackground(QColor(255, 80, 80, 40)); // 淡红色背景
+            currentSel.format.setBackground(translucent(Theme::danger(), 40));
             currentSel.format.setProperty(QTextFormat::FullWidthSelection, true);
             extraSelections.append(currentSel);
         }
@@ -196,7 +228,7 @@ void CodeEditor::setCurrentLine(int line)
 
             QTextEdit::ExtraSelection nextSel;
             nextSel.cursor = cursor;
-            nextSel.format.setBackground(QColor(80, 200, 80, 40)); // 淡绿色背景
+            nextSel.format.setBackground(translucent(Theme::success(), 40));
             nextSel.format.setProperty(QTextFormat::FullWidthSelection, true);
             extraSelections.append(nextSel);
         }
@@ -212,10 +244,17 @@ void CodeEditor::setNextLine(int line)
     setCurrentLine(m_currentLine);
 }
 
+void CodeEditor::setErrorLine(int line)
+{
+    m_errorLine = line;
+    setCurrentLine(m_currentLine);
+}
+
 void CodeEditor::clearExecutionLines()
 {
     m_currentLine = -1;
     m_nextLine = -1;
+    m_errorLine = -1;
     lineNumberArea->update();
     setExtraSelections(QList<QTextEdit::ExtraSelection>());
 }

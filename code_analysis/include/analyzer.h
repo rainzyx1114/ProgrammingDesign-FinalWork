@@ -78,6 +78,10 @@ public:
     void runContinuously();
     bool isRunning() const { return isExecuting; }
 
+    // Caps recorded steps; execution unwinds when the cap is reached.
+    void setStepBudget(int steps);
+    bool hitStepBudget() const;
+
     // State queries
     std::vector<VariableInfo> getVariables();
     std::vector<ObjectView> getObjectsOnHeap();

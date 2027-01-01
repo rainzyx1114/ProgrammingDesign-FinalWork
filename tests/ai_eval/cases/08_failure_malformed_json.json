@@ -1,0 +1,14 @@
+{
+  "name": "failure_malformed_json",
+  "kind": "failure",
+  "allowPlainText": false,
+  "request": {
+    "source": "int main() { return 0; }",
+    "context": ""
+  },
+  "response": "{\"choices\":[{\"message\":{\"content\":\"{\\\"explanation\\\": \\\"这段代码演示",
+  "expect": {
+    "parseSuccess": false,
+    "errorContains": "Could not parse"
+  }
+}

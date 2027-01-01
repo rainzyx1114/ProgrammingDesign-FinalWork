@@ -1,0 +1,15 @@
+{
+  "files": [
+    {"relPath": "KnowledgeBase/03-数据结构/01-链表.md", "text": "---\r\n错误类型：/\r\n关联知识点：/\r\n创建时间：2026-01-01\r\n---\r\n\r\n# 链表\r\nCRLF 正文第二行\r\n"},
+    {"relPath": "ErrorNotebook/Cpp/01-段错误.md", "text": "---\r\n错误类型：段错误\r\n关联知识点：链表\r\n创建时间：2026-01-02\r\n---\r\n正文\r\n"}
+  ],
+  "queries": {
+    "search": [
+      {"knowledgeBase": true, "text": "CRLF"},
+      {"knowledgeBase": false, "text": "段错误"}
+    ],
+    "matchErrors": [
+      {"tokens": ["段错", "错误", "链表"]}
+    ]
+  }
+}

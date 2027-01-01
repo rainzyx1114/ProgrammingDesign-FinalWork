@@ -1,0 +1,140 @@
+{
+ "language": "cpp",
+ "backend": "fixture",
+ "steps": [
+  {
+   "stepIndex": 0,
+   "event": "line",
+   "line": 1,
+   "function": "main",
+   "frames": [
+    {
+     "frameId": "f0",
+     "function": "main",
+     "line": 1,
+     "locals": [
+      {
+       "name": "u",
+       "type": "str",
+       "value": {
+        "kind": "string",
+        "display": "a"
+       }
+      }
+     ]
+    }
+   ],
+   "objects": [
+    {
+     "id": "o1",
+     "typeName": "dict",
+     "elements": [
+      {
+       "key": "a",
+       "role": "",
+       "value": {
+        "kind": "ref",
+        "display": "ptr",
+        "refId": "ra"
+       }
+      },
+      {
+       "key": "b",
+       "role": "",
+       "value": {
+        "kind": "ref",
+        "display": "ptr",
+        "refId": "rb"
+       }
+      },
+      {
+       "key": "c",
+       "role": "",
+       "value": {
+        "kind": "ref",
+        "display": "ptr",
+        "refId": "rc"
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    },
+    {
+     "id": "ra",
+     "typeName": "list",
+     "elements": [
+      {
+       "key": "0",
+       "role": "",
+       "value": {
+        "kind": "string",
+        "display": "b"
+       }
+      },
+      {
+       "key": "1",
+       "role": "",
+       "value": {
+        "kind": "string",
+        "display": "c"
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    },
+    {
+     "id": "rb",
+     "typeName": "list",
+     "elements": [
+      {
+       "key": "0",
+       "role": "",
+       "value": {
+        "kind": "string",
+        "display": "a"
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    },
+    {
+     "id": "rc",
+     "typeName": "list",
+     "elements": [
+      {
+       "key": "0",
+       "role": "",
+       "value": {
+        "kind": "string",
+        "display": "a"
+       }
+      },
+      {
+       "key": "1",
+       "role": "",
+       "value": {
+        "kind": "string",
+        "display": "b"
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    }
+   ]
+  }
+ ],
+ "diagnostics": [],
+ "stdoutFull": ""
+}

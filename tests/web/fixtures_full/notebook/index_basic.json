@@ -1,0 +1,33 @@
+{
+  "files": [
+    {"relPath": "KnowledgeBase/01-Cpp基础/01-指针与引用.md", "text": "---\n错误类型：/\n关联知识点：/\n创建时间：2026-01-01 10:00\n---\n\n# 指针与引用\n指针存放地址，引用是别名。Segmentation fault 常见于空指针解引用。\n"},
+    {"relPath": "KnowledgeBase/03-数据结构/01-链表.md", "text": "# 链表\n链表节点通过 next 指针串联。插入删除 O(1)，随机访问 O(n)。\n"},
+    {"relPath": "KnowledgeBase/03-数据结构/02-栈与队列.md", "text": "# 栈与队列\n栈 LIFO，队列 FIFO。循环队列用取模复用空间。\n"},
+    {"relPath": "ErrorNotebook/Cpp/自动收录-20260101-120000.md", "text": "---\n错误类型：段错误\n关联知识点：指针与引用, 链表\n创建时间：2026-01-01 12:00\n---\n\n## 错误现场\n```cpp\nint* p = nullptr;\n*p = 3;\n```\n空指针解引用导致 segmentation fault。\n"},
+    {"relPath": "ErrorNotebook/Python/自动收录-20260102-090000.md", "text": "---\n错误类型：索引错误\n关联知识点：列表\n创建时间：2026-01-02 09:00\n---\n\nlist index out of range：访问了越界下标。\n"},
+    {"relPath": "ErrorNotebook/数据结构/01-队列溢出.md", "text": "---\n错误类型：队列溢出\n关联知识点：栈与队列，循环队列\n创建时间：2026-01-03 08:00\n---\n\n循环队列满时继续入队导致溢出，应判 (rear+1)%cap==front。\n"}
+  ],
+  "queries": {
+    "search": [
+      {"knowledgeBase": true, "text": "链表"},
+      {"knowledgeBase": true, "text": "指针"},
+      {"knowledgeBase": true, "text": "FIFO"},
+      {"knowledgeBase": true, "text": "fifo"},
+      {"knowledgeBase": true, "text": "数据结构"},
+      {"knowledgeBase": false, "text": "错误"},
+      {"knowledgeBase": false, "text": "队列"},
+      {"knowledgeBase": true, "text": "  "},
+      {"knowledgeBase": true, "text": "不存在的内容"},
+      {"knowledgeBase": true, "text": "栈", "limit": 0},
+      {"knowledgeBase": true, "text": "栈", "limit": 1}
+    ],
+    "matchErrors": [
+      {"tokens": ["段错", "错误", "指针", "引用", "链表"]},
+      {"tokens": ["队列", "溢出", "循环"]},
+      {"tokens": ["索引", "越界"]},
+      {"tokens": []},
+      {"tokens": ["无关词"]},
+      {"tokens": ["队列", "队列", "溢出"], "limit": 2}
+    ]
+  }
+}

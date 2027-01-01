@@ -1,0 +1,18 @@
+{
+  "name": "success_python_bst_insert",
+  "kind": "success",
+  "allowPlainText": false,
+  "request": {
+    "source": "class TreeNode:\n    def __init__(self, val):\n        self.val = val\n        self.left = None\n        self.right = None\n\ndef insert(root, val):\n    if root is None:\n        return TreeNode(val)\n    if val < root.val:\n        root.left = insert(root.left, val)\n    else:\n        root.right = insert(root.right, val)\n    return root\n",
+    "context": "语言: python\n后端: python_tracer，共 18 步\n【当前步】第9步 · 第10行 · insert · 执行到新的一行 | 变量: root=->o1, val=5\n【后续】第10步 · 第8行 · insert · 调用函数，压入新栈帧\n=== 数据结构摘要 ===\no1 TreeNode → 树（规模 3） root=8\n"
+  },
+  "response": "{\"id\": \"chatcmpl-eval\", \"object\": \"chat.completion\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"{\\\"explanation\\\": \\\"insert 按二叉搜索树规则递归插入：小走左子树，大走右子树，空位建新节点。\\\", \\\"stepByStep\\\": \\\"第10行比较 val 与 root.val：5 < 8 成立，于是进入左子树分支；第8行在 root 为空时返回新建的 TreeNode，递归到底后逐层把 left 接回。\\\", \\\"suggestions\\\": \\\"可以补充迭代写法对照，帮助理解递归与栈的等价关系。\\\", \\\"potentialBugs\\\": \\\"插入相等值时走右子树，若业务要求去重需要显式处理。\\\", \\\"concepts\\\": \\\"二叉搜索树、递归、调用栈、引用语义。\\\"}\"}, \"finish_reason\": \"stop\"}]}",
+  "expect": {
+    "parseSuccess": true,
+    "grounded": true,
+    "fieldNonEmpty": [
+      "explanation",
+      "stepByStep"
+    ]
+  }
+}

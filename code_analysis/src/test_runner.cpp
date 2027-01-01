@@ -4,6 +4,7 @@
 #include <filesystem>
 #include <vector>
 #include <string>
+#include <cstdlib>
 #include "analyzer.h"
 
 namespace fs = std::filesystem;
@@ -312,7 +313,7 @@ int main(int argc, char** argv) {
         } else if (arg == "-h" || arg == "--help") {
             std::cout << "Usage: test_runner [options] [path]\n\n";
             std::cout << "  path             File or directory containing .c/.cpp test files\n"
-                      << "                   (default: ../data/)\n\n";
+                      << "                   (default: examples/interpreter/, searched upward)\n\n";
             std::cout << "Output control:\n";
             std::cout << "  -v, --verbose    Show full execution trace\n";
             std::cout << "  -q, --quiet      Show only summary line\n";
@@ -323,14 +324,14 @@ int main(int argc, char** argv) {
             std::cout << "                   ai      — After manual analysis, send results to an AI\n";
             std::cout << "                             for a detailed teaching explanation\n\n";
             std::cout << "AI configuration (required when --mode ai):\n";
-            std::cout << "  --api-key KEY    Your API key (OpenAI / compatible)\n";
+            std::cout << "  --api-key KEY    Your API key (OpenAI / compatible); falls back to\n";
+            std::cout << "                   the DS_API_KEY environment variable\n";
             std::cout << "  --api-endpoint URL  API endpoint (default: https://api.openai.com/v1/chat/completions)\n";
             std::cout << "  --model NAME     Model name (default: gpt-4o)\n\n";
             std::cout << "Examples:\n";
-            std::cout << "  test_runner ../data/                        # manual mode on all data files\n";
-            std::cout << "  test_runner ../data/test.cpp --verbose      # verbose manual mode\n";
-            std::cout << "  test_runner ../data/ --mode ai --api-key sk-...   # AI teaching mode\n";
-            std::cout << "  test_runner ../data/ --mode ai --api-key sk-... --model gpt-4o-mini\n";
+            std::cout << "  test_runner ../examples/interpreter/            # manual mode on all samples\n";
+            std::cout << "  test_runner ../examples/interpreter/test_loop.c --verbose\n";
+            std::cout << "  test_runner ../examples/interpreter/ --mode ai  # AI teaching (DS_API_KEY set)\n";
             return 0;
         } else {
             targetPath = arg;
@@ -338,8 +339,11 @@ int main(int argc, char** argv) {
     }
 
     // Validate AI mode configuration
+    if (apiKey.empty()) {
+        if (const char* e = std::getenv("DS_API_KEY")) apiKey = e;
+    }
     if (mode == AnalysisMode::AI_TEACHING && apiKey.empty()) {
-        std::cerr << "Error: AI_TEACHING mode requires --api-key.\n"
+        std::cerr << "Error: AI_TEACHING mode requires --api-key or DS_API_KEY.\n"
                   << "  If you want the built-in analysis instead, omit --mode (defaults to 'manual').\n";
         return 1;
     }
@@ -357,7 +361,17 @@ int main(int argc, char** argv) {
 
     // Determine what to test
     std::vector<fs::path> testFiles;
-    fs::path dataDir = targetPath.empty() ? fs::path("../data") : fs::path(targetPath);
+    fs::path dataDir;
+    if (!targetPath.empty()) {
+        dataDir = targetPath;
+    } else {
+        // Works from the repo root and from build/ or build/gui/.
+        for (const char* cand : {"examples/interpreter", "../examples/interpreter",
+                                 "../../examples/interpreter"}) {
+            if (fs::exists(cand)) { dataDir = cand; break; }
+        }
+        if (dataDir.empty()) dataDir = "../examples/interpreter";
+    }
 
     if (fs::exists(dataDir)) {
         if (fs::is_regular_file(dataDir)) {

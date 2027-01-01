@@ -1,0 +1,97 @@
+{
+ "language": "cpp",
+ "backend": "fixture",
+ "steps": [
+  {
+   "stepIndex": 0,
+   "event": "line",
+   "line": 1,
+   "function": "main",
+   "frames": [],
+   "objects": [
+    {
+     "id": "o1",
+     "typeName": "Node",
+     "elements": [
+      {
+       "key": "val",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "1"
+       }
+      },
+      {
+       "key": "next",
+       "role": "",
+       "value": {
+        "kind": "ref",
+        "display": "ptr",
+        "refId": "o2"
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    },
+    {
+     "id": "o2",
+     "typeName": "Node",
+     "elements": [
+      {
+       "key": "val",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "2"
+       }
+      },
+      {
+       "key": "next",
+       "role": "",
+       "value": {
+        "kind": "ref",
+        "display": "ptr",
+        "refId": "o3"
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    },
+    {
+     "id": "o3",
+     "typeName": "Node",
+     "elements": [
+      {
+       "key": "val",
+       "role": "",
+       "value": {
+        "kind": "int",
+        "display": "3"
+       }
+      },
+      {
+       "key": "next",
+       "role": "",
+       "value": {
+        "kind": "none",
+        "display": ""
+       }
+      }
+     ],
+     "edges": [],
+     "kindHint": "",
+     "truncated": false,
+     "totalSize": 0
+    }
+   ]
+  }
+ ],
+ "diagnostics": [],
+ "stdoutFull": ""
+}

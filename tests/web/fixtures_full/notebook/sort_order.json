@@ -1,0 +1,19 @@
+{
+  "files": [
+    {"relPath": "KnowledgeBase/10-末分类/01-末.md", "text": "末"},
+    {"relPath": "KnowledgeBase/02-早分类/01-早.md", "text": "早"},
+    {"relPath": "KnowledgeBase/02-早分类/02-早二.md", "text": "早二"},
+    {"relPath": "KnowledgeBase/02-早分类/10-早十.md", "text": "早十"},
+    {"relPath": "KnowledgeBase/根条目.md", "text": "根"},
+    {"relPath": "ErrorNotebook/Python/01-py.md", "text": "py"},
+    {"relPath": "ErrorNotebook/Cpp/01-cpp.md", "text": "cpp"},
+    {"relPath": "ErrorNotebook/数据结构/01-ds.md", "text": "ds"},
+    {"relPath": "KnowledgeBase/03-数据结构/嵌套/01-深.md", "text": "深"}
+  ],
+  "queries": {
+    "search": [
+      {"knowledgeBase": true, "text": "早"},
+      {"knowledgeBase": true, "text": "根"}
+    ]
+  }
+}

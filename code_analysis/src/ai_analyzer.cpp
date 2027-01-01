@@ -1,234 +1,333 @@
 #include "ai_analyzer.h"
-#include <sstream>
-#include <iostream>
-#include <cstdio>
-#include <cstring>
-#include <stdexcept>
+
 #include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <thread>
+
+#include <nlohmann/json.hpp>
+
+#include "process_runner.h"
 
 #ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
 #include <windows.h>
 #include <winhttp.h>
 #pragma comment(lib, "winhttp.lib")
 #else
-#include <sys/wait.h>
 #include <unistd.h>
 #endif
 
-static std::string jsonEscape(const std::string& s) {
-    std::string out;
-    out.reserve(s.size() + s.size() / 10);
-    for (char c : s) {
-        switch (c) {
-            case '"':  out += "\\\""; break;
-            case '\\': out += "\\\\"; break;
-            case '\n': out += "\\n";  break;
-            case '\r': out += "\\r";  break;
-            case '\t': out += "\\t";  break;
-            default:   out += c;      break;
-        }
-    }
-    return out;
-}
+namespace nj = nlohmann;
 
-static std::string trim(const std::string& s) {
+namespace {
+
+std::string trim(const std::string& s) {
     size_t start = 0;
-    while (start < s.size() && (s[start] == ' ' || s[start] == '\t' || s[start] == '\n' || s[start] == '\r'))
+    while (start < s.size() && (s[start] == ' ' || s[start] == '\t' ||
+                                s[start] == '\n' || s[start] == '\r'))
         ++start;
     size_t end = s.size();
-    while (end > start && (s[end - 1] == ' ' || s[end - 1] == '\t' || s[end - 1] == '\n' || s[end - 1] == '\r'))
+    while (end > start && (s[end - 1] == ' ' || s[end - 1] == '\t' ||
+                           s[end - 1] == '\n' || s[end - 1] == '\r'))
         --end;
     return s.substr(start, end - start);
 }
 
-static std::string extractJSONString(const std::string& json, const std::string& key) {
-    std::string search = "\"" + key + "\"";
-    size_t pos = json.find(search);
-    if (pos == std::string::npos) return "";
-    pos = json.find(':', pos + search.size());
-    if (pos == std::string::npos) return "";
-    pos = json.find('"', pos + 1);
-    if (pos == std::string::npos) return "";
+std::string stripFences(std::string s) {
+    s = trim(s);
+    if (s.compare(0, 7, "```json") == 0) s = s.substr(7);
+    else if (s.compare(0, 3, "```") == 0) s = s.substr(3);
+    if (s.size() >= 3 && s.compare(s.size() - 3, 3, "```") == 0)
+        s = s.substr(0, s.size() - 3);
+    return trim(s);
+}
 
-    // Find the closing quote, skipping over backslash-escaped characters
-    size_t end = pos + 1;
-    while (end < json.size()) {
-        if (json[end] == '\\') {
-            end += 2;  // skip the backslash and the escaped character
-        } else if (json[end] == '"') {
-            break;     // found the unescaped closing quote
-        } else {
-            ++end;
-        }
+std::string jsonGetString(const nj::json& obj, const char* key) {
+    auto it = obj.find(key);
+    if (it != obj.end() && it->is_string()) return it->get<std::string>();
+    return std::string();
+}
+
+// Pulls a human-readable message out of an OpenAI-style {"error": {...}} body.
+std::string apiErrorMessage(const nj::json& doc) {
+    auto it = doc.find("error");
+    if (it == doc.end()) return std::string();
+    if (it->is_string()) return it->get<std::string>();
+    if (it->is_object()) {
+        std::string msg = jsonGetString(*it, "message");
+        if (!msg.empty()) return msg;
     }
-    if (end >= json.size()) return "";
+    return it->dump();
+}
 
-    std::string val = json.substr(pos + 1, end - pos - 1);
+#ifdef _WIN32
 
-    // Unescape: build a new string to avoid index confusion from in-place replace
-    std::string out;
-    out.reserve(val.size());
-    for (size_t i = 0; i < val.size(); ++i) {
-        if (val[i] == '\\' && i + 1 < val.size()) {
-            switch (val[i + 1]) {
-                case 'n':  out += '\n'; ++i; break;
-                case 'r':  out += '\r'; ++i; break;
-                case 't':  out += '\t'; ++i; break;
-                case '"':  out += '"';  ++i; break;
-                case '\\': out += '\\'; ++i; break;
-                default:   out += val[i];    break;  // keep the backslash as-is
+struct UrlParts {
+    std::wstring host;
+    std::wstring path;
+    INTERNET_PORT port = INTERNET_DEFAULT_HTTP_PORT;
+    bool ssl = false;
+};
+
+std::wstring toWide(const std::string& s) {
+    if (s.empty()) return std::wstring();
+    int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), nullptr, 0);
+    std::wstring w(static_cast<size_t>(n), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), w.data(), n);
+    return w;
+}
+
+bool parseUrl(const std::string& url, UrlParts& out) {
+    std::string u = url;
+    if (u.compare(0, 8, "https://") == 0) {
+        out.ssl = true;
+        out.port = INTERNET_DEFAULT_HTTPS_PORT;
+        u = u.substr(8);
+    } else if (u.compare(0, 7, "http://") == 0) {
+        u = u.substr(7);
+    } else {
+        return false;
+    }
+    size_t slash = u.find('/');
+    std::string hostPort = slash == std::string::npos ? u : u.substr(0, slash);
+    out.path = slash == std::string::npos ? L"/" : toWide(u.substr(slash));
+    size_t colon = hostPort.rfind(':');
+    if (colon != std::string::npos) {
+        out.port = static_cast<INTERNET_PORT>(std::stoi(hostPort.substr(colon + 1)));
+        hostPort = hostPort.substr(0, colon);
+    }
+    out.host = toWide(hostPort);
+    return !out.host.empty();
+}
+
+#endif  // _WIN32 (URL helpers)
+
+}  // namespace
+
+#ifdef _WIN32
+
+AIAnalyzer::ChatResponse AIAnalyzer::postPlatform(const std::string& url,
+                                                  const std::string& apiKey,
+                                                  const std::string& body) {
+    AIAnalyzer::ChatResponse out;
+    UrlParts urlParts;
+    if (!parseUrl(url, urlParts)) {
+        out.error = "无效的 API 端点 URL：" + url;
+        return out;
+    }
+
+    HINTERNET hSession = WinHttpOpen(L"DS-CodeAnalyzer/2.0",
+                                     WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
+                                     WINHTTP_NO_PROXY_NAME,
+                                     WINHTTP_NO_PROXY_BYPASS, 0);
+    if (!hSession) {
+        out.error = "WinHttpOpen 失败";
+        return out;
+    }
+    // resolve / connect / send / receive
+    WinHttpSetTimeouts(hSession, 10000, 10000, 30000, 60000);
+
+    HINTERNET hConnect = WinHttpConnect(hSession, urlParts.host.c_str(), urlParts.port, 0);
+    if (!hConnect) {
+        WinHttpCloseHandle(hSession);
+        out.error = "无法连接到 API 服务器";
+        return out;
+    }
+
+    HINTERNET hRequest = WinHttpOpenRequest(hConnect, L"POST", urlParts.path.c_str(),
+                                            nullptr, WINHTTP_NO_REFERER,
+                                            WINHTTP_DEFAULT_ACCEPT_TYPES,
+                                            urlParts.ssl ? WINHTTP_FLAG_SECURE : 0);
+    if (!hRequest) {
+        WinHttpCloseHandle(hConnect);
+        WinHttpCloseHandle(hSession);
+        out.error = "WinHttpOpenRequest 失败";
+        return out;
+    }
+
+    {
+        std::lock_guard<std::mutex> lk(m_handleMutex);
+        m_activeRequest = hRequest;
+    }
+
+    // Closing the request handle from this thread aborts the blocking call on
+    // the worker thread — that is the documented WinHTTP cancellation mechanism.
+    std::atomic<bool> done{false};
+    std::thread monitor([&]() {
+        while (!done.load()) {
+            if (m_cancel.load()) {
+                std::lock_guard<std::mutex> lk(m_handleMutex);
+                if (m_activeRequest) {
+                    WinHttpCloseHandle(static_cast<HINTERNET>(m_activeRequest));
+                    m_activeRequest = nullptr;
+                }
+                break;
             }
-        } else {
-            out += val[i];
+            Sleep(50);
         }
+    });
+
+    auto finish = [&](bool requestHandleStillOurs) {
+        done.store(true);
+        monitor.join();
+        {
+            std::lock_guard<std::mutex> lk(m_handleMutex);
+            m_activeRequest = nullptr;
+        }
+        if (requestHandleStillOurs) WinHttpCloseHandle(hRequest);
+        WinHttpCloseHandle(hConnect);
+        WinHttpCloseHandle(hSession);
+    };
+
+    std::wstring headers = L"Content-Type: application/json\r\n" +
+                           toWide("Authorization: Bearer " + apiKey) + L"\r\n";
+    WinHttpAddRequestHeaders(hRequest, headers.c_str(), static_cast<DWORD>(-1),
+                             WINHTTP_ADDREQ_FLAG_ADD);
+
+    BOOL sent = WinHttpSendRequest(hRequest, WINHTTP_NO_ADDITIONAL_HEADERS, 0,
+                                   const_cast<char*>(body.data()),
+                                   static_cast<DWORD>(body.size()),
+                                   static_cast<DWORD>(body.size()), 0);
+    if (!sent || !WinHttpReceiveResponse(hRequest, nullptr)) {
+        DWORD err = GetLastError();
+        bool cancelled = m_cancel.load();
+        bool stillOurs;
+        {
+            std::lock_guard<std::mutex> lk(m_handleMutex);
+            stillOurs = m_activeRequest == hRequest;
+        }
+        finish(stillOurs);
+        if (cancelled) {
+            out.cancelled = true;
+        } else if (err == ERROR_WINHTTP_TIMEOUT) {
+            out.error = "请求超时（连接 10 秒 / 接收 60 秒）。请检查网络或稍后重试。";
+        } else {
+            out.error = "HTTP 请求失败（WinHTTP 错误 " + std::to_string(err) + "）";
+        }
+        return out;
+    }
+
+    DWORD status = 0;
+    DWORD size = sizeof(status);
+    DWORD index = 0;
+    WinHttpQueryHeaders(hRequest, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+                        WINHTTP_HEADER_NAME_BY_INDEX, &status, &size, &index);
+    out.status = static_cast<int>(status);
+
+    char buffer[4096];
+    DWORD bytesRead = 0;
+    BOOL readOk = TRUE;
+    while (readOk) {
+        DWORD available = 0;
+        if (!WinHttpQueryDataAvailable(hRequest, &available)) break;
+        if (available == 0) break;
+        DWORD toRead = available < sizeof(buffer) ? available : sizeof(buffer);
+        readOk = WinHttpReadData(hRequest, buffer, toRead, &bytesRead);
+        if (readOk && bytesRead > 0) out.body.append(buffer, bytesRead);
+        if (m_cancel.load()) break;
+    }
+
+    bool stillOurs;
+    {
+        std::lock_guard<std::mutex> lk(m_handleMutex);
+        stillOurs = m_activeRequest == hRequest;
+    }
+    finish(stillOurs);
+
+    if (m_cancel.load()) {
+        out.cancelled = true;
+        out.body.clear();
     }
     return out;
 }
 
-
-#ifdef _WIN32
-// Windows: use WinHTTP
-static std::string platformPost(const std::string& url,
-                                const std::string& apiKey,
-                                const std::string& jsonBody) {
-    // Parse URL
-    std::string host, path;
-    bool useSSL = false;
-    INTERNET_PORT port = INTERNET_DEFAULT_HTTP_PORT;
-
-    std::string u = url;
-    if (u.compare(0, 8, "https://") == 0) {
-        useSSL = true;
-        port = INTERNET_DEFAULT_HTTPS_PORT;
-        u = u.substr(8);
-    } else if (u.compare(0, 7, "http://") == 0) {
-        u = u.substr(7);
-    }
-
-    size_t slash = u.find('/');
-    if (slash != std::string::npos) {
-        host = u.substr(0, slash);
-        path = u.substr(slash);
-    } else {
-        host = u;
-        path = "/";
-    }
-
-    // Convert to wide strings
-    int wlen;
-    wlen = MultiByteToWideChar(CP_UTF8, 0, host.c_str(), -1, nullptr, 0);
-    std::wstring whost(wlen, 0);
-    MultiByteToWideChar(CP_UTF8, 0, host.c_str(), -1, &whost[0], wlen);
-
-    wlen = MultiByteToWideChar(CP_UTF8, 0, path.c_str(), -1, nullptr, 0);
-    std::wstring wpath(wlen, 0);
-    MultiByteToWideChar(CP_UTF8, 0, path.c_str(), -1, &wpath[0], wlen);
-
-    // Open session
-    HINTERNET hSession = WinHttpOpen(L"CodeAnalyzer/1.0",
-                                      WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,
-                                      WINHTTP_NO_PROXY_NAME,
-                                      WINHTTP_NO_PROXY_BYPASS, 0);
-    if (!hSession) return "";
-
-    HINTERNET hConnect = WinHttpConnect(hSession, whost.c_str(), port, 0);
-    if (!hConnect) { WinHttpCloseHandle(hSession); return ""; }
-
-    DWORD flags = useSSL ? WINHTTP_FLAG_SECURE : 0;
-    HINTERNET hRequest = WinHttpOpenRequest(hConnect, L"POST", wpath.c_str(),
-                                             nullptr, WINHTTP_NO_REFERER,
-                                             WINHTTP_DEFAULT_ACCEPT_TYPES, flags);
-    if (!hRequest) {
-        WinHttpCloseHandle(hConnect);
-        WinHttpCloseHandle(hSession);
-        return "";
-    }
-
-    // Headers
-    std::string authHeader = "Authorization: Bearer " + apiKey;
-    std::wstring wauth(authHeader.begin(), authHeader.end());
-    std::wstring headers = L"Content-Type: application/json\r\n" + wauth + L"\r\n";
-
-    WinHttpAddRequestHeaders(hRequest, headers.c_str(), (DWORD)-1,
-                              WINHTTP_ADDREQ_FLAG_ADD);
-
-    // Send
-    std::string body = jsonBody;
-    if (!WinHttpSendRequest(hRequest, WINHTTP_NO_ADDITIONAL_HEADERS, 0,
-                             (LPVOID)body.c_str(), (DWORD)body.size(),
-                             (DWORD)body.size(), 0)) {
-        WinHttpCloseHandle(hRequest);
-        WinHttpCloseHandle(hConnect);
-        WinHttpCloseHandle(hSession);
-        return "";
-    }
-
-    if (!WinHttpReceiveResponse(hRequest, nullptr)) {
-        WinHttpCloseHandle(hRequest);
-        WinHttpCloseHandle(hConnect);
-        WinHttpCloseHandle(hSession);
-        return "";
-    }
-
-    // Read response
-    std::string response;
-    DWORD bytesAvailable = 0;
-    char buffer[4096];
-    DWORD bytesRead = 0;
-    while (WinHttpQueryDataAvailable(hRequest, &bytesAvailable) && bytesAvailable > 0) {
-        DWORD toRead = (bytesAvailable < sizeof(buffer)) ? bytesAvailable : sizeof(buffer);
-        if (WinHttpReadData(hRequest, buffer, toRead, &bytesRead)) {
-            response.append(buffer, bytesRead);
-        } else {
-            break;
-        }
-    }
-
-    WinHttpCloseHandle(hRequest);
-    WinHttpCloseHandle(hConnect);
-    WinHttpCloseHandle(hSession);
-
-    return response;
-}
 #else
-// Linux/macOS: use curl via popen
-static std::string platformPost(const std::string& url,
-                                const std::string& apiKey,
-                                const std::string& jsonBody) {
-    // Escape the JSON body for shell
-    std::string escapedBody;
-    for (char c : jsonBody) {
-        if (c == '\'') escapedBody += "'\\''";
-        else escapedBody += c;
+
+AIAnalyzer::ChatResponse AIAnalyzer::postPlatform(const std::string& url,
+                                                  const std::string& apiKey,
+                                                  const std::string& body) {
+    AIAnalyzer::ChatResponse out;
+
+    // The request body goes into a private temp file; the Authorization header
+    // goes into curl's stdin config, so the key never appears in argv (where
+    // any local user could read it from /proc/<pid>/cmdline).
+    std::string pattern =
+        (std::filesystem::temp_directory_path() / "ds_ai_body_XXXXXX").string();
+    std::vector<char> tmpl(pattern.begin(), pattern.end());
+    tmpl.push_back('\0');
+    int fd = mkstemp(tmpl.data());
+    if (fd < 0) {
+        out.error = "无法创建临时请求文件";
+        return out;
+    }
+    std::string bodyPath = tmpl.data();
+    ssize_t written = write(fd, body.data(), body.size());
+    close(fd);
+    if (written != static_cast<ssize_t>(body.size())) {
+        unlink(bodyPath.c_str());
+        out.error = "写入临时请求文件失败";
+        return out;
     }
 
-    std::string cmd =
-        "curl -s -X POST '" + url + "' "
-        "-H 'Content-Type: application/json' "
-        "-H 'Authorization: Bearer " + apiKey + "' "
-        "-d '" + escapedBody + "' 2>&1";
+    ProcessSpec spec;
+    spec.argv = {"curl", "-sS", "-X", "POST", url,
+                 "--config", "-",
+                 "--data-binary", "@" + bodyPath,
+                 "-w", "\n%{http_code}",
+                 "--connect-timeout", "10",
+                 "--max-time", "60"};
+    spec.stdinText = "header = \"Content-Type: application/json\"\n"
+                     "header = \"Authorization: Bearer " + apiKey + "\"\n";
+    spec.cancelFlag = &m_cancel;
+    spec.timeoutMs = 70000;
+    spec.maxOutputBytes = 16 * 1024 * 1024;
+    ProcessResult r = runProcess(spec);
+    unlink(bodyPath.c_str());
 
-    FILE* pipe = popen(cmd.c_str(), "r");
-    if (!pipe) return "";
-
-    std::string response;
-    char buffer[4096];
-    while (fgets(buffer, sizeof(buffer), pipe) != nullptr) {
-        response += buffer;
+    if (r.cancelled) {
+        out.cancelled = true;
+        return out;
+    }
+    if (r.spawnFailed) {
+        out.error = "无法启动 curl（" + r.errorMessage + "）。POSIX 平台需要安装 curl。";
+        return out;
+    }
+    if (r.timedOut) {
+        out.error = "请求超时（60 秒）。请检查网络或稍后重试。";
+        return out;
+    }
+    if (r.exitCode != 0) {
+        out.error = "curl 失败（退出码 " + std::to_string(r.exitCode) + "）：" +
+                    trim(r.stderrText);
+        return out;
     }
 
-    int status = pclose(pipe);
-    (void)status;  // ignore — caller checks response content
-
-    return response;
+    // -w appends "\n<status>" after the body.
+    const std::string& text = r.stdoutText;
+    size_t lastNl = text.rfind('\n');
+    if (lastNl != std::string::npos && lastNl + 1 < text.size()) {
+        out.status = std::atoi(text.c_str() + lastNl + 1);
+        out.body = text.substr(0, lastNl);
+    } else {
+        out.body = text;
+    }
+    return out;
 }
-#endif
+
+#endif  // _WIN32 (transport)
 
 AIAnalyzer::AIAnalyzer()
-    : apiEndpoint("https://api.openai.com/v1/chat/completions")
-    , model("gpt-4o")
-    , configured(false)
-{}
+    : apiEndpoint("https://api.openai.com/v1/chat/completions"),
+      model("gpt-4o"),
+      configured(false) {}
 
 void AIAnalyzer::setAPIKey(const std::string& key) {
     apiKey = key;
@@ -236,124 +335,136 @@ void AIAnalyzer::setAPIKey(const std::string& key) {
 }
 
 void AIAnalyzer::setEndpoint(const std::string& endpoint) {
-    if (!endpoint.empty())
-        apiEndpoint = endpoint;
+    if (!endpoint.empty()) apiEndpoint = endpoint;
 }
 
 void AIAnalyzer::setModel(const std::string& m) {
-    if (!m.empty())
-        model = m;
+    if (!m.empty()) model = m;
 }
 
-std::string AIAnalyzer::callChatAPI(const std::vector<std::pair<std::string, std::string>>& messages) const {
-    // Build the JSON request body
-    std::string systemMsg =
-        "You are an expert programming teacher who analyses C/C++ code. "
+void AIAnalyzer::cancel() {
+    // Windows: the monitor thread inside postPlatform notices the flag and
+    // closes the active WinHTTP handle. POSIX: runProcess polls the same flag
+    // and kills the curl child.
+    m_cancel.store(true);
+}
+
+AIAnalyzer::ChatResponse AIAnalyzer::callChatAPI(
+    const std::vector<std::pair<std::string, std::string>>& messages) {
+    m_cancel.store(false);
+
+    const std::string systemMsg =
+        "You are an expert programming teacher who analyses C/C++ and Python code. "
         "You explain what the code does, identify bugs, suggest improvements, "
-        "and highlight OOP / language concepts. "
+        "and highlight data-structure / OOP / language concepts. "
+        "When an execution context is provided, it comes from a real debugger or "
+        "tracer: ground every claim in it, quote the real line numbers and variable "
+        "names it contains, and say so explicitly when something is uncertain. "
+        "Never invent variables, values or line numbers that are not in the context. "
         "Always respond in the following JSON format exactly — do NOT include markdown fences or extra text:\n"
         "{\n"
         "  \"explanation\": \"...high level overview...\",\n"
         "  \"stepByStep\": \"...detailed step-by-step walkthrough...\",\n"
         "  \"suggestions\": \"...improvement ideas...\",\n"
         "  \"potentialBugs\": \"...bugs or issues found...\",\n"
-        "  \"concepts\": \"...OOP / language concepts demonstrated...\"\n"
+        "  \"concepts\": \"...data structures / OOP / language concepts demonstrated...\"\n"
         "}\n"
         "Use proper JSON escaping for quotes and newlines inside string values.";
 
-    std::string jsonPayload =
-        "{\n"
-        "  \"model\": \"" + model + "\",\n"
-        "  \"messages\": [\n"
-        "    {\"role\": \"system\", \"content\": \"" + jsonEscape(systemMsg) + "\"}";
+    nj::json req;
+    req["model"] = model;
+    req["temperature"] = 0.3;
+    req["messages"] = nj::json::array();
+    req["messages"].push_back({{"role", "system"}, {"content", systemMsg}});
+    for (const auto& msg : messages)
+        req["messages"].push_back({{"role", msg.first}, {"content", msg.second}});
+    const std::string payload = req.dump();
 
-    for (const auto& msg : messages) {
-        jsonPayload += ",\n    {\"role\": \"" + msg.first + "\", \"content\": \"" + jsonEscape(msg.second) + "\"}";
+    ChatResponse resp = postPlatform(apiEndpoint, apiKey, payload);
+
+    if (resp.cancelled) return resp;
+    if (!resp.error.empty()) return resp;
+    if (resp.status != 200) {
+        std::string detail;
+        nj::json doc = nj::json::parse(resp.body, nullptr, false);
+        if (!doc.is_discarded()) detail = apiErrorMessage(doc);
+        if (detail.empty()) {
+            const std::string body = trim(resp.body);
+            size_t cut = std::min<size_t>(300, body.size());
+            while (cut > 0 && cut < body.size() &&
+                   (static_cast<unsigned char>(body[cut]) & 0xC0) == 0x80)
+                --cut;  // never split a UTF-8 character
+            detail = body.substr(0, cut);
+        }
+        resp.error = "API 返回 HTTP " + std::to_string(resp.status) +
+                     (detail.empty() ? "" : "：" + detail);
+        if (resp.status == 401 || resp.status == 403)
+            resp.error += "（请检查 API Key 是否正确、是否有该模型的访问权限）";
+        return resp;
     }
-
-    jsonPayload += "\n  ],\n"
-        "  \"temperature\": 0.3\n"
-        "}\n";
-
-    return platformPost(apiEndpoint, apiKey, jsonPayload);
+    if (trim(resp.body).empty())
+        resp.error = "API 返回了空响应。请检查 API Key、端点与网络连接。";
+    return resp;
 }
 
-std::string AIAnalyzer::buildPrompt(const std::string& sourceCode) const
-{
+std::string AIAnalyzer::buildPrompt(const std::string& sourceCode,
+                                    const std::string& extraContext) const {
     std::ostringstream prompt;
-
-    prompt << "Please analyse the following C/C++ code. "
-           << "Give me a complete teaching explanation in Chinese.\n\n";
-
-    prompt << "=== SOURCE CODE ===\n" << sourceCode << "\n\n";
-
-    prompt << "Based on the above, provide your JSON response with fields: "
-           << "explanation, stepByStep, suggestions, potentialBugs, concepts.";
-
+    prompt << "请分析以下代码，给出完整的中文教学讲解。\n\n";
+    prompt << "=== 源代码 ===\n" << sourceCode << "\n\n";
+    if (!extraContext.empty()) {
+        prompt << "=== 真实执行上下文（由调试器/跟踪器采集，讲解必须以此为准）===\n"
+               << extraContext << "\n\n";
+    }
+    prompt << "基于以上信息，给出包含 explanation、stepByStep、suggestions、"
+              "potentialBugs、concepts 五个字段的 JSON 响应。"
+              "stepByStep 必须引用上下文中真实出现的行号与变量名。";
     return prompt.str();
 }
 
-AIAnalysisResult AIAnalyzer::parseResponse(const std::string& raw, bool allowPlainText) const {
+AIAnalysisResult AIAnalyzer::parseResponse(const std::string& raw, bool allowPlainText) {
     AIAnalysisResult result;
-    result.success = false;
     result.rawResponse = raw;
 
-    // Try to extract the JSON from the response (may be wrapped in ```json)
-    std::string json = trim(raw);
-    if (json.empty()) {
+    const std::string text = trim(raw);
+    if (text.empty()) {
         result.errorMessage = "Empty response from AI API";
         return result;
     }
 
-    // Strip markdown fences if present
-    const std::string fence1 = "```json";
-    const std::string fence2 = "```";
-    if (json.compare(0, fence1.size(), fence1) == 0) {
-        json = json.substr(fence1.size());
-    } else if (json.compare(0, fence2.size(), fence2) == 0) {
-        json = json.substr(fence2.size());
-    }
-    if (json.size() >= fence2.size() &&
-        json.compare(json.size() - fence2.size(), fence2.size(), fence2) == 0) {
-        json = json.substr(0, json.size() - fence2.size());
-    }
-    json = trim(json);
-
-    // First, try to extract from the OpenAI response wrapper
-    // Look for "content": "..." in the choices array
-    std::string content = extractJSONString(json, "content");
-    if (!content.empty()) {
-        // This was an OpenAI wrapper — use the content field as the JSON
-        json = content;
-        // Remove markdown fences from the inner content too
-        if (json.compare(0, fence1.size(), fence1) == 0)
-            json = json.substr(fence1.size());
-        else if (json.compare(0, fence2.size(), fence2) == 0)
-            json = json.substr(fence2.size());
-        if (json.size() >= fence2.size() &&
-            json.compare(json.size() - fence2.size(), fence2.size(), fence2) == 0)
-            json = json.substr(0, json.size() - fence2.size());
-        json = trim(json);
+    // The body may be an OpenAI wrapper, an API error object, or bare JSON.
+    std::string inner = text;
+    nj::json outer = nj::json::parse(text, nullptr, false);
+    if (!outer.is_discarded() && outer.is_object()) {
+        const std::string apiErr = apiErrorMessage(outer);
+        if (!apiErr.empty()) {
+            result.errorMessage = "API 错误：" + apiErr;
+            return result;
+        }
+        auto choices = outer.find("choices");
+        if (choices != outer.end() && choices->is_array() && !choices->empty()) {
+            const auto& msg = (*choices)[0].value("message", nj::json::object());
+            inner = jsonGetString(msg, "content");
+        }
     }
 
-    // Now parse the actual JSON response
-    result.explanation = extractJSONString(json, "explanation");
-    result.stepByStep  = extractJSONString(json, "stepByStep");
-    result.suggestions = extractJSONString(json, "suggestions");
-    result.potentialBugs = extractJSONString(json, "potentialBugs");
-    result.concepts     = extractJSONString(json, "concepts");
-
-    // Success if we got at least one meaningful field
-    if (!result.explanation.empty() || !result.stepByStep.empty()) {
-        result.success = true;
-        return result;
+    inner = stripFences(inner);
+    nj::json doc = nj::json::parse(inner, nullptr, false);
+    if (!doc.is_discarded() && doc.is_object()) {
+        result.explanation = jsonGetString(doc, "explanation");
+        result.stepByStep = jsonGetString(doc, "stepByStep");
+        result.suggestions = jsonGetString(doc, "suggestions");
+        result.potentialBugs = jsonGetString(doc, "potentialBugs");
+        result.concepts = jsonGetString(doc, "concepts");
+        if (!result.explanation.empty() || !result.stepByStep.empty()) {
+            result.success = true;
+            return result;
+        }
     }
 
     if (allowPlainText) {
-        // Fallback: accept a plain-text answer for follow-up questions.
         result.success = true;
-        result.explanation = json;
-        result.errorMessage.clear();
+        result.explanation = inner;
         return result;
     }
 
@@ -361,94 +472,68 @@ AIAnalysisResult AIAnalyzer::parseResponse(const std::string& raw, bool allowPla
     return result;
 }
 
-AIAnalysisResult AIAnalyzer::analyze(const std::string& sourceCode) {
+AIAnalysisResult AIAnalyzer::analyze(const std::string& sourceCode,
+                                     const std::string& extraContext) {
     AIAnalysisResult result;
-    result.success = false;
-
     if (!configured) {
         result.errorMessage =
             "API key not set.  Use --api-key to provide your key, or run in MANUAL mode.";
         return result;
     }
 
-    // Start a new conversation: clear history
     conversationHistory.clear();
+    const std::string prompt = buildPrompt(sourceCode, extraContext);
+    std::vector<std::pair<std::string, std::string>> messages{{"user", prompt}};
 
-    std::string prompt = buildPrompt(sourceCode);
-
-    // Build message list: just the initial user prompt
-    std::vector<std::pair<std::string, std::string>> messages;
-    messages.push_back({"user", prompt});
-
-    try {
-        std::string rawResponse = callChatAPI(messages);
-        if (rawResponse.empty()) {
-            result.errorMessage =
-                "Empty response from AI API.  Check your API key, endpoint, and network connection.";
-            return result;
-        }
-
-        result = parseResponse(rawResponse);
-        if (!result.success && result.errorMessage.empty()) {
-            result.errorMessage = "Failed to parse AI response. Raw:\n" + rawResponse;
-        }
-
-        // Store the exchange in conversation history
-        conversationHistory.push_back({"user", prompt});
-        if (result.success) {
-            conversationHistory.push_back({"assistant", result.rawResponse});
-        }
-    } catch (const std::exception& e) {
-        result.errorMessage = std::string("API call failed: ") + e.what();
-    } catch (...) {
-        result.errorMessage = "Unknown error during API call.";
+    ChatResponse resp = callChatAPI(messages);
+    if (resp.cancelled) {
+        result.cancelled = true;
+        result.errorMessage = "请求已取消。";
+        return result;
+    }
+    if (!resp.error.empty()) {
+        result.errorMessage = resp.error;
+        return result;
     }
 
+    result = parseResponse(resp.body);
+    conversationHistory.push_back({"user", prompt});
+    if (result.success)
+        conversationHistory.push_back({"assistant", result.rawResponse});
     return result;
 }
 
 AIAnalysisResult AIAnalyzer::askFollowUp(const std::string& question) {
     AIAnalysisResult result;
-    result.success = false;
-
     if (!configured) {
         result.errorMessage = "API key not set.";
         return result;
     }
-
     if (conversationHistory.empty()) {
         result.errorMessage = "No active analysis session. Call analyze() first.";
         return result;
     }
 
-    // Build a follow-up request that allows natural-language answers
     std::vector<std::pair<std::string, std::string>> messages = conversationHistory;
     messages.push_back({"user",
         "This is a follow-up question. Please answer naturally in plain text "
         "without requiring any special JSON format.\n\n" + question});
 
-    try {
-        std::string rawResponse = callChatAPI(messages);
-        if (rawResponse.empty()) {
-            result.errorMessage = "Empty response from AI API.";
-            return result;
-        }
-
-        result = parseResponse(rawResponse, true);
-        if (!result.success && result.errorMessage.empty()) {
-            result.errorMessage = "Failed to parse AI response.";
-        }
-
-        // Store assistant response in history
-        if (result.success) {
-            conversationHistory.push_back({"user", question});
-            conversationHistory.push_back({"assistant", result.rawResponse});
-        }
-    } catch (const std::exception& e) {
-        result.errorMessage = std::string("API call failed: ") + e.what();
-    } catch (...) {
-        result.errorMessage = "Unknown error during API call.";
+    ChatResponse resp = callChatAPI(messages);
+    if (resp.cancelled) {
+        result.cancelled = true;
+        result.errorMessage = "请求已取消。";
+        return result;
+    }
+    if (!resp.error.empty()) {
+        result.errorMessage = resp.error;
+        return result;
     }
 
+    result = parseResponse(resp.body, true);
+    if (result.success) {
+        conversationHistory.push_back({"user", question});
+        conversationHistory.push_back({"assistant", result.rawResponse});
+    }
     return result;
 }

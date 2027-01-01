@@ -1,0 +1,18 @@
+{
+  "files": [
+    {"relPath": "ErrorNotebook/Cpp/01-甲.md", "text": "---\n错误类型：内存泄漏\n关联知识点：/\n创建时间：2026-01-01\n---\n\n正文提到泄漏检测\n"},
+    {"relPath": "ErrorNotebook/Cpp/02-乙.md", "text": "---\n错误类型：/\n关联知识点：/\n创建时间：2026-01-01\n---\n\n标题含内存泄漏但类型空\n"},
+    {"relPath": "ErrorNotebook/Cpp/03-丙.md", "text": "正文只有内存泄漏一词\n"},
+    {"relPath": "ErrorNotebook/Cpp/04-丁.md", "text": "---\n错误类型：内存泄漏 内存泄漏\n关联知识点：/\n创建时间：2026-01-01\n---\n\n无关正文\n"},
+    {"relPath": "ErrorNotebook/Cpp/05-并列甲.md", "text": "---\n错误类型：越界\n关联知识点：/\n创建时间：2026-01-01\n---\n\n越界\n"},
+    {"relPath": "ErrorNotebook/Cpp/06-并列乙.md", "text": "---\n错误类型：越界\n关联知识点：/\n创建时间：2026-01-01\n---\n\n越界\n"}
+  ],
+  "queries": {
+    "matchErrors": [
+      {"tokens": ["内存", "泄漏", "内存泄漏"]},
+      {"tokens": ["越界"]},
+      {"tokens": ["内存泄漏"], "limit": 1},
+      {"tokens": ["内存泄漏", "越界"], "limit": 10}
+    ]
+  }
+}

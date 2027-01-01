@@ -1,0 +1,4 @@
+{
+ "lang": "cpp",
+ "source": "#include <vector>\nint main() {\n    std::vector<int> v = {1, 2.5, 3e2, 4.5f, 6u, 7UL};\n    // int comment with keyword while\n    const char* s = \"he\\\"llo\\\\world\";\n    char c = 'a';\n    /* block\n       comment int */\n    int x = 5; /* inline */ int y = 6;\n    /* outer /* inner */ int z = 9;\n    return 0;\n}\n"
+}

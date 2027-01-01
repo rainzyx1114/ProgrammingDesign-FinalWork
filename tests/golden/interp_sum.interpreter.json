@@ -1,0 +1,974 @@
+{
+  "backend": "interpreter",
+  "diagnostics": [],
+  "language": "cpp",
+  "stdoutFull": "",
+  "steps": [
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "call_enter",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "main",
+          "line": 0,
+          "locals": []
+        },
+        {
+          "frameId": "f1",
+          "function": "global",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "main",
+      "line": 0,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 0
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "var_decl",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "main",
+          "line": 3,
+          "locals": [
+            {
+              "name": "s",
+              "type": "int",
+              "value": {
+                "display": "0",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        },
+        {
+          "frameId": "f1",
+          "function": "global",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "main",
+      "line": 3,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 1
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "var_decl",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "main",
+          "line": 4,
+          "locals": [
+            {
+              "name": "s",
+              "type": "int",
+              "value": {
+                "display": "0",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "1",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        },
+        {
+          "frameId": "f1",
+          "function": "global",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "main",
+      "line": 4,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 2
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "assignment",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "main",
+          "line": 6,
+          "locals": [
+            {
+              "name": "s",
+              "type": "int",
+              "value": {
+                "display": "1",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "1",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        },
+        {
+          "frameId": "f1",
+          "function": "global",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "main",
+      "line": 6,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 3
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "assignment",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "main",
+          "line": 7,
+          "locals": [
+            {
+              "name": "s",
+              "type": "int",
+              "value": {
+                "display": "1",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "2",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        },
+        {
+          "frameId": "f1",
+          "function": "global",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "main",
+      "line": 7,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 4
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "scope_exit",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "main",
+          "line": 7,
+          "locals": [
+            {
+              "name": "s",
+              "type": "int",
+              "value": {
+                "display": "1",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "2",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        },
+        {
+          "frameId": "f1",
+          "function": "global",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "main",
+      "line": 7,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 5
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "assignment",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "main",
+          "line": 6,
+          "locals": [
+            {
+              "name": "s",
+              "type": "int",
+              "value": {
+                "display": "3",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "2",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        },
+        {
+          "frameId": "f1",
+          "function": "global",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "main",
+      "line": 6,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 6
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "assignment",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "main",
+          "line": 7,
+          "locals": [
+            {
+              "name": "s",
+              "type": "int",
+              "value": {
+                "display": "3",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "3",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        },
+        {
+          "frameId": "f1",
+          "function": "global",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "main",
+      "line": 7,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 7
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "scope_exit",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "main",
+          "line": 7,
+          "locals": [
+            {
+              "name": "s",
+              "type": "int",
+              "value": {
+                "display": "3",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "3",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        },
+        {
+          "frameId": "f1",
+          "function": "global",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "main",
+      "line": 7,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 8
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "assignment",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "main",
+          "line": 6,
+          "locals": [
+            {
+              "name": "s",
+              "type": "int",
+              "value": {
+                "display": "6",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "3",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        },
+        {
+          "frameId": "f1",
+          "function": "global",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "main",
+      "line": 6,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 9
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "assignment",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "main",
+          "line": 7,
+          "locals": [
+            {
+              "name": "s",
+              "type": "int",
+              "value": {
+                "display": "6",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "4",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        },
+        {
+          "frameId": "f1",
+          "function": "global",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "main",
+      "line": 7,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 10
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "scope_exit",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "main",
+          "line": 7,
+          "locals": [
+            {
+              "name": "s",
+              "type": "int",
+              "value": {
+                "display": "6",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "4",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        },
+        {
+          "frameId": "f1",
+          "function": "global",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "main",
+      "line": 7,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 11
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "assignment",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "main",
+          "line": 6,
+          "locals": [
+            {
+              "name": "s",
+              "type": "int",
+              "value": {
+                "display": "10",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "4",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        },
+        {
+          "frameId": "f1",
+          "function": "global",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "main",
+      "line": 6,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 12
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "assignment",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "main",
+          "line": 7,
+          "locals": [
+            {
+              "name": "s",
+              "type": "int",
+              "value": {
+                "display": "10",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "5",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        },
+        {
+          "frameId": "f1",
+          "function": "global",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "main",
+      "line": 7,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 13
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "scope_exit",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "main",
+          "line": 7,
+          "locals": [
+            {
+              "name": "s",
+              "type": "int",
+              "value": {
+                "display": "10",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "5",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        },
+        {
+          "frameId": "f1",
+          "function": "global",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "main",
+      "line": 7,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 14
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "assignment",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "main",
+          "line": 6,
+          "locals": [
+            {
+              "name": "s",
+              "type": "int",
+              "value": {
+                "display": "15",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "5",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        },
+        {
+          "frameId": "f1",
+          "function": "global",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "main",
+      "line": 6,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 15
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "assignment",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "main",
+          "line": 7,
+          "locals": [
+            {
+              "name": "s",
+              "type": "int",
+              "value": {
+                "display": "15",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "6",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        },
+        {
+          "frameId": "f1",
+          "function": "global",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "main",
+      "line": 7,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 16
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "scope_exit",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "main",
+          "line": 7,
+          "locals": [
+            {
+              "name": "s",
+              "type": "int",
+              "value": {
+                "display": "15",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "6",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        },
+        {
+          "frameId": "f1",
+          "function": "global",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "main",
+      "line": 7,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 17
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "return",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "main",
+          "line": 7,
+          "locals": [
+            {
+              "name": "s",
+              "type": "int",
+              "value": {
+                "display": "15",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "6",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        },
+        {
+          "frameId": "f1",
+          "function": "global",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "main",
+      "line": 7,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 18
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "scope_exit",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "main",
+          "line": 7,
+          "locals": [
+            {
+              "name": "s",
+              "type": "int",
+              "value": {
+                "display": "15",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            },
+            {
+              "name": "i",
+              "type": "int",
+              "value": {
+                "display": "6",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        },
+        {
+          "frameId": "f1",
+          "function": "global",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "main",
+      "line": 7,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 19
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "call_return",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "main",
+          "line": 1,
+          "locals": [
+            {
+              "name": "return",
+              "type": "int",
+              "value": {
+                "display": "0",
+                "id": "",
+                "kind": "int",
+                "refId": ""
+              }
+            }
+          ]
+        },
+        {
+          "frameId": "f1",
+          "function": "global",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "main",
+      "line": 1,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 20
+    },
+    {
+      "addedIds": [],
+      "changedIds": [],
+      "diagnostic": "",
+      "event": "program_end",
+      "frames": [
+        {
+          "frameId": "f0",
+          "function": "global",
+          "line": 0,
+          "locals": []
+        }
+      ],
+      "function": "global",
+      "line": 0,
+      "objects": [],
+      "removedIds": [],
+      "stdoutDelta": "",
+      "stepIndex": 21
+    }
+  ]
+}

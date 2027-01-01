@@ -1,0 +1,14 @@
+{
+  "name": "failure_401_invalid_key",
+  "kind": "failure",
+  "allowPlainText": false,
+  "request": {
+    "source": "int main() { return 0; }",
+    "context": ""
+  },
+  "response": "{\"error\": {\"message\": \"Incorrect API key provided: sk-****. You can find your API key at https://platform.openai.com/account/api-keys.\", \"type\": \"invalid_request_error\", \"param\": null, \"code\": \"invalid_api_key\"}}",
+  "expect": {
+    "parseSuccess": false,
+    "errorContains": "Incorrect API key"
+  }
+}

@@ -1,0 +1,102 @@
+{
+ "trace": {
+  "language": "cpp",
+  "backend": "fixture",
+  "steps": [
+   {
+    "stepIndex": 0,
+    "event": "line",
+    "line": 1,
+    "function": "main",
+    "frames": [],
+    "objects": [
+     {
+      "id": "o1",
+      "typeName": "list",
+      "elements": [
+       {
+        "key": "0",
+        "role": "",
+        "value": {
+         "kind": "ref",
+         "display": "ptr",
+         "refId": "ra"
+        }
+       },
+       {
+        "key": "1",
+        "role": "",
+        "value": {
+         "kind": "ref",
+         "display": "ptr",
+         "refId": "rb"
+        }
+       }
+      ],
+      "edges": [],
+      "kindHint": "",
+      "truncated": false,
+      "totalSize": 0
+     },
+     {
+      "id": "ra",
+      "typeName": "list",
+      "elements": [
+       {
+        "key": "0",
+        "role": "",
+        "value": {
+         "kind": "string",
+         "display": "x"
+        }
+       },
+       {
+        "key": "1",
+        "role": "",
+        "value": {
+         "kind": "string",
+         "display": "y"
+        }
+       }
+      ],
+      "edges": [],
+      "kindHint": "",
+      "truncated": false,
+      "totalSize": 0
+     },
+     {
+      "id": "rb",
+      "typeName": "list",
+      "elements": [
+       {
+        "key": "0",
+        "role": "",
+        "value": {
+         "kind": "string",
+         "display": "z"
+        }
+       },
+       {
+        "key": "1",
+        "role": "",
+        "value": {
+         "kind": "string",
+         "display": "w"
+        }
+       }
+      ],
+      "edges": [],
+      "kindHint": "",
+      "truncated": false,
+      "totalSize": 0
+     }
+    ]
+   }
+  ],
+  "diagnostics": [],
+  "stdoutFull": ""
+ },
+ "overrides": {
+  "o1": "graph"
+ }
+}

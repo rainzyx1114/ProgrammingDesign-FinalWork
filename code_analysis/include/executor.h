@@ -99,11 +99,18 @@ private:
 
     // Execution trace collection
     std::vector<Stepsnapshot> executionTrace;
+    int stepBudget = 0;  // 0 = unlimited
+    bool stepBudgetHit = false;
     void recordSnapshot(const std::string& event, int lineNumber = 0, const Value* returnedValue = nullptr);
 
 public:
     // Expose execution trace
     std::vector<Stepsnapshot> getExecutionTrace() const { return executionTrace; }
+
+    // Caps recorded steps and unwinds execution once the cap is reached, so an
+    // infinite loop in the traced program cannot hang the host.
+    void setStepBudget(int steps) { stepBudget = steps; }
+    bool hitStepBudget() const { return stepBudgetHit; }
 };
 
 class Executor {
@@ -126,6 +133,9 @@ public:
 
     // Execution trace access
     std::vector<Stepsnapshot> getExecutionTrace() const;
+
+    void setStepBudget(int steps);
+    bool hitStepBudget() const;
 };
 
 #endif

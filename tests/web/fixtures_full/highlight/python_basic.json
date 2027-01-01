@@ -1,0 +1,4 @@
+{
+ "lang": "python",
+ "source": "def foo(x):\n    # int comment keyword def\n    print(True, False, None, len(x))\n    s = \"hello\" + 'world'\n    n = 42 + 3.14 + 2e3\n    return sum(range(10))\n"
+}

@@ -1,0 +1,1113 @@
+{
+ "sourceRepeat": {
+  "text": "int 数组 sum = 0; // 求和循环 while (i < n) { sum += a[i]; ++i; }\n",
+  "times": 200
+ },
+ "trace": {
+  "language": "cpp",
+  "backend": "gdb",
+  "steps": [
+   {
+    "stepIndex": 0,
+    "event": "line",
+    "line": 1,
+    "function": "main",
+    "frames": [
+     {
+      "frameId": "f0",
+      "function": "main",
+      "line": 1,
+      "locals": [
+       {
+        "name": "变量_零_0",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_0_中文显示"
+        }
+       },
+       {
+        "name": "变量_零_1",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_1_中文显示"
+        }
+       }
+      ]
+     }
+    ],
+    "objects": [],
+    "addedIds": [],
+    "removedIds": [],
+    "changedIds": [],
+    "stdoutDelta": "",
+    "diagnostic": ""
+   },
+   {
+    "stepIndex": 1,
+    "event": "var_decl",
+    "line": 5,
+    "function": "求和函数",
+    "frames": [
+     {
+      "frameId": "f0",
+      "function": "求和函数",
+      "line": 5,
+      "locals": [
+       {
+        "name": "变量_一_0",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_0_中文显示"
+        }
+       },
+       {
+        "name": "变量_一_1",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_1_中文显示"
+        }
+       },
+       {
+        "name": "变量_一_2",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_2_中文显示"
+        }
+       },
+       {
+        "name": "变量_一_3",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_3_中文显示"
+        }
+       },
+       {
+        "name": "变量_一_4",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_4_中文显示"
+        }
+       },
+       {
+        "name": "变量_一_5",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_5_中文显示"
+        }
+       },
+       {
+        "name": "变量_一_6",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_6_中文显示"
+        }
+       },
+       {
+        "name": "变量_一_7",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_7_中文显示"
+        }
+       }
+      ]
+     }
+    ],
+    "objects": [],
+    "addedIds": [],
+    "removedIds": [],
+    "changedIds": [],
+    "stdoutDelta": "",
+    "diagnostic": ""
+   },
+   {
+    "stepIndex": 2,
+    "event": "assignment",
+    "line": 12,
+    "function": "求和函数",
+    "frames": [
+     {
+      "frameId": "f0",
+      "function": "求和函数",
+      "line": 12,
+      "locals": [
+       {
+        "name": "变量_甲_0",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_0_中文显示"
+        }
+       },
+       {
+        "name": "变量_甲_1",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_1_中文显示"
+        }
+       },
+       {
+        "name": "变量_甲_2",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_2_中文显示"
+        }
+       },
+       {
+        "name": "变量_甲_3",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_3_中文显示"
+        }
+       },
+       {
+        "name": "变量_甲_4",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_4_中文显示"
+        }
+       },
+       {
+        "name": "变量_甲_5",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_5_中文显示"
+        }
+       },
+       {
+        "name": "变量_甲_6",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_6_中文显示"
+        }
+       },
+       {
+        "name": "变量_甲_7",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_7_中文显示"
+        }
+       },
+       {
+        "name": "变量_甲_8",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_8_中文显示"
+        }
+       },
+       {
+        "name": "变量_甲_9",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_9_中文显示"
+        }
+       },
+       {
+        "name": "变量_甲_10",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_10_中文显示"
+        }
+       },
+       {
+        "name": "变量_甲_11",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_11_中文显示"
+        }
+       },
+       {
+        "name": "变量_甲_12",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_12_中文显示"
+        }
+       },
+       {
+        "name": "变量_甲_13",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_13_中文显示"
+        }
+       }
+      ]
+     },
+     {
+      "frameId": "f1",
+      "function": "main",
+      "line": 30,
+      "locals": [
+       {
+        "name": "变量_乙_0",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_0_中文显示"
+        }
+       },
+       {
+        "name": "变量_乙_1",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_1_中文显示"
+        }
+       },
+       {
+        "name": "变量_乙_2",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_2_中文显示"
+        }
+       }
+      ]
+     }
+    ],
+    "objects": [
+     {
+      "id": "o1",
+      "typeName": "std::vector<int> std::vector<自定义结构体类型名称很长用于触发预算截断测试>",
+      "elements": [
+       {
+        "key": "0",
+        "role": "head",
+        "value": {
+         "kind": "int",
+         "display": "元素值_0_较长中文"
+        }
+       },
+       {
+        "key": "1",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_1_较长中文"
+        }
+       },
+       {
+        "key": "2",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_2_较长中文"
+        }
+       },
+       {
+        "key": "3",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_3_较长中文"
+        }
+       },
+       {
+        "key": "4",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_4_较长中文"
+        }
+       },
+       {
+        "key": "5",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_5_较长中文"
+        }
+       },
+       {
+        "key": "6",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_6_较长中文"
+        }
+       },
+       {
+        "key": "7",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_7_较长中文"
+        }
+       },
+       {
+        "key": "8",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_8_较长中文"
+        }
+       },
+       {
+        "key": "9",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_9_较长中文"
+        }
+       },
+       {
+        "key": "10",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_10_较长中文"
+        }
+       },
+       {
+        "key": "11",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_11_较长中文"
+        }
+       },
+       {
+        "key": "12",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_12_较长中文"
+        }
+       },
+       {
+        "key": "13",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_13_较长中文"
+        }
+       }
+      ],
+      "edges": [],
+      "kindHint": "",
+      "truncated": true,
+      "totalSize": 100,
+      "kind": "array",
+      "explanation": "",
+      "confidence": 0.9,
+      "alternatives": []
+     },
+     {
+      "id": "o2",
+      "typeName": "Graph std::vector<自定义结构体类型名称很长用于触发预算截断测试>",
+      "elements": [],
+      "edges": [
+       {
+        "fromId": "n0",
+        "toId": "n1",
+        "label": "边_0",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n1",
+        "toId": "n2",
+        "label": "边_1",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n2",
+        "toId": "n3",
+        "label": "边_2",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n3",
+        "toId": "n4",
+        "label": "边_3",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n4",
+        "toId": "n5",
+        "label": "边_4",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n5",
+        "toId": "n6",
+        "label": "边_5",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n6",
+        "toId": "n7",
+        "label": "边_6",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n7",
+        "toId": "n8",
+        "label": "边_7",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n8",
+        "toId": "n9",
+        "label": "边_8",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n9",
+        "toId": "n10",
+        "label": "边_9",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n10",
+        "toId": "n11",
+        "label": "边_10",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n11",
+        "toId": "n12",
+        "label": "边_11",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n12",
+        "toId": "n13",
+        "label": "边_12",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n13",
+        "toId": "n0",
+        "label": "边_13",
+        "kind": "adj"
+       }
+      ],
+      "kindHint": "",
+      "truncated": false,
+      "totalSize": 0,
+      "kind": "graph",
+      "explanation": "",
+      "confidence": 0.8,
+      "alternatives": []
+     },
+     {
+      "id": "o3",
+      "typeName": "PlainObject",
+      "elements": [
+       {
+        "key": "x",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "1"
+        }
+       }
+      ],
+      "edges": [],
+      "kindHint": "",
+      "truncated": false,
+      "totalSize": 0,
+      "kind": "object",
+      "explanation": "",
+      "confidence": 0,
+      "alternatives": []
+     },
+     {
+      "id": "o4",
+      "typeName": "Stack std::vector<自定义结构体类型名称很长用于触发预算截断测试>",
+      "elements": [
+       {
+        "key": "0",
+        "role": "top",
+        "value": {
+         "kind": "int",
+         "display": "栈顶值"
+        }
+       }
+      ],
+      "edges": [],
+      "kindHint": "",
+      "truncated": false,
+      "totalSize": 0,
+      "kind": "stack",
+      "explanation": "",
+      "confidence": 0.7,
+      "alternatives": []
+     },
+     {
+      "id": "o5",
+      "typeName": "Heap std::vector<自定义结构体类型名称很长用于触发预算截断测试>",
+      "elements": [
+       {
+        "key": "0",
+        "role": "root",
+        "value": {
+         "kind": "int",
+         "display": "堆根值"
+        }
+       }
+      ],
+      "edges": [],
+      "kindHint": "",
+      "truncated": false,
+      "totalSize": 0,
+      "kind": "heap",
+      "explanation": "",
+      "confidence": 0.7,
+      "alternatives": []
+     }
+    ],
+    "addedIds": [
+     "o1",
+     "o2"
+    ],
+    "removedIds": [
+     "o0"
+    ],
+    "changedIds": [
+     "o1"
+    ],
+    "stdoutDelta": "本步输出一段中文\n",
+    "diagnostic": "本步诊断信息中文"
+   },
+   {
+    "stepIndex": 3,
+    "event": "line",
+    "line": 13,
+    "function": "求和函数",
+    "frames": [
+     {
+      "frameId": "f0",
+      "function": "求和函数",
+      "line": 13,
+      "locals": [
+       {
+        "name": "变量_三_0",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_0_中文显示"
+        }
+       },
+       {
+        "name": "变量_三_1",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_1_中文显示"
+        }
+       },
+       {
+        "name": "变量_三_2",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_2_中文显示"
+        }
+       },
+       {
+        "name": "变量_三_3",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_3_中文显示"
+        }
+       },
+       {
+        "name": "变量_三_4",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_4_中文显示"
+        }
+       },
+       {
+        "name": "变量_三_5",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_5_中文显示"
+        }
+       },
+       {
+        "name": "变量_三_6",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_6_中文显示"
+        }
+       },
+       {
+        "name": "变量_三_7",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_7_中文显示"
+        }
+       }
+      ]
+     }
+    ],
+    "objects": [
+     {
+      "id": "o1",
+      "typeName": "std::vector<int> std::vector<自定义结构体类型名称很长用于触发预算截断测试>",
+      "elements": [
+       {
+        "key": "0",
+        "role": "head",
+        "value": {
+         "kind": "int",
+         "display": "元素值_0_较长中文"
+        }
+       },
+       {
+        "key": "1",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_1_较长中文"
+        }
+       },
+       {
+        "key": "2",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_2_较长中文"
+        }
+       },
+       {
+        "key": "3",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_3_较长中文"
+        }
+       },
+       {
+        "key": "4",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_4_较长中文"
+        }
+       },
+       {
+        "key": "5",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_5_较长中文"
+        }
+       },
+       {
+        "key": "6",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_6_较长中文"
+        }
+       },
+       {
+        "key": "7",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_7_较长中文"
+        }
+       },
+       {
+        "key": "8",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_8_较长中文"
+        }
+       },
+       {
+        "key": "9",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_9_较长中文"
+        }
+       },
+       {
+        "key": "10",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_10_较长中文"
+        }
+       },
+       {
+        "key": "11",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_11_较长中文"
+        }
+       },
+       {
+        "key": "12",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_12_较长中文"
+        }
+       },
+       {
+        "key": "13",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_13_较长中文"
+        }
+       }
+      ],
+      "edges": [],
+      "kindHint": "",
+      "truncated": true,
+      "totalSize": 100,
+      "kind": "array",
+      "explanation": "",
+      "confidence": 0.9,
+      "alternatives": []
+     }
+    ],
+    "addedIds": [],
+    "removedIds": [],
+    "changedIds": [],
+    "stdoutDelta": "",
+    "diagnostic": ""
+   },
+   {
+    "stepIndex": 4,
+    "event": "program_end",
+    "line": 40,
+    "function": "main",
+    "frames": [
+     {
+      "frameId": "f0",
+      "function": "main",
+      "line": 40,
+      "locals": [
+       {
+        "name": "变量_四_0",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_0_中文显示"
+        }
+       },
+       {
+        "name": "变量_四_1",
+        "type": "int",
+        "value": {
+         "kind": "int",
+         "display": "值_1_中文显示"
+        }
+       }
+      ]
+     }
+    ],
+    "objects": [
+     {
+      "id": "o1",
+      "typeName": "std::vector<int> std::vector<自定义结构体类型名称很长用于触发预算截断测试>",
+      "elements": [
+       {
+        "key": "0",
+        "role": "head",
+        "value": {
+         "kind": "int",
+         "display": "元素值_0_较长中文"
+        }
+       },
+       {
+        "key": "1",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_1_较长中文"
+        }
+       },
+       {
+        "key": "2",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_2_较长中文"
+        }
+       },
+       {
+        "key": "3",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_3_较长中文"
+        }
+       },
+       {
+        "key": "4",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_4_较长中文"
+        }
+       },
+       {
+        "key": "5",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_5_较长中文"
+        }
+       },
+       {
+        "key": "6",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_6_较长中文"
+        }
+       },
+       {
+        "key": "7",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_7_较长中文"
+        }
+       },
+       {
+        "key": "8",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_8_较长中文"
+        }
+       },
+       {
+        "key": "9",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_9_较长中文"
+        }
+       },
+       {
+        "key": "10",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_10_较长中文"
+        }
+       },
+       {
+        "key": "11",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_11_较长中文"
+        }
+       },
+       {
+        "key": "12",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_12_较长中文"
+        }
+       },
+       {
+        "key": "13",
+        "role": "",
+        "value": {
+         "kind": "int",
+         "display": "元素值_13_较长中文"
+        }
+       }
+      ],
+      "edges": [],
+      "kindHint": "",
+      "truncated": true,
+      "totalSize": 100,
+      "kind": "array",
+      "explanation": "",
+      "confidence": 0.9,
+      "alternatives": []
+     },
+     {
+      "id": "o2",
+      "typeName": "Graph std::vector<自定义结构体类型名称很长用于触发预算截断测试>",
+      "elements": [],
+      "edges": [
+       {
+        "fromId": "n0",
+        "toId": "n1",
+        "label": "边_0",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n1",
+        "toId": "n2",
+        "label": "边_1",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n2",
+        "toId": "n3",
+        "label": "边_2",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n3",
+        "toId": "n4",
+        "label": "边_3",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n4",
+        "toId": "n5",
+        "label": "边_4",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n5",
+        "toId": "n6",
+        "label": "边_5",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n6",
+        "toId": "n7",
+        "label": "边_6",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n7",
+        "toId": "n8",
+        "label": "边_7",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n8",
+        "toId": "n9",
+        "label": "边_8",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n9",
+        "toId": "n10",
+        "label": "边_9",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n10",
+        "toId": "n11",
+        "label": "边_10",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n11",
+        "toId": "n12",
+        "label": "边_11",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n12",
+        "toId": "n13",
+        "label": "边_12",
+        "kind": "adj"
+       },
+       {
+        "fromId": "n13",
+        "toId": "n0",
+        "label": "边_13",
+        "kind": "adj"
+       }
+      ],
+      "kindHint": "",
+      "truncated": false,
+      "totalSize": 0,
+      "kind": "graph",
+      "explanation": "",
+      "confidence": 0.8,
+      "alternatives": []
+     }
+    ],
+    "addedIds": [],
+    "removedIds": [],
+    "changedIds": [],
+    "stdoutDelta": "",
+    "diagnostic": ""
+   }
+  ],
+  "diagnostics": [
+   {
+    "kind": "compile_error",
+    "line": 3,
+    "message": "编译错误：未声明的标识符，这是一段较长的中文诊断信息用于触发诊断预算截断。编译错误：未声明的标识符，这是一段较长的中文诊断信息用于触发诊断预算截断。编译错误：未声明的标识符，这是一段较长的中文诊断信息用于触发诊断预算截断。"
+   },
+   {
+    "kind": "runtime_error",
+    "line": -1,
+    "message": "运行时错误：空指针解引用。"
+   },
+   {
+    "kind": "timeout",
+    "line": 7,
+    "message": "超时：程序运行超过限制。"
+   }
+  ],
+  "stdoutFull": "输出行_0_中文内容\n输出行_1_中文内容\n输出行_2_中文内容\n输出行_3_中文内容\n输出行_4_中文内容\n输出行_5_中文内容\n输出行_6_中文内容\n输出行_7_中文内容\n输出行_8_中文内容\n输出行_9_中文内容\n输出行_10_中文内容\n输出行_11_中文内容\n输出行_12_中文内容\n输出行_13_中文内容\n输出行_14_中文内容\n"
+ },
+ "step": 2,
+ "entries": [
+  {
+   "title": "链表与数组",
+   "bodyRepeat": {
+    "text": "这是知识库条目的正文内容，包含数据结构讲解与示例代码说明，用于触发条目预算截断。",
+    "times": 40
+   }
+  },
+  {
+   "title": "图的遍历",
+   "bodyRepeat": {
+    "text": "这是知识库条目的正文内容，包含数据结构讲解与示例代码说明，用于触发条目预算截断。",
+    "times": 40
+   }
+  },
+  {
+   "title": "第三条目应被忽略",
+   "bodyRepeat": {
+    "text": "这是知识库条目的正文内容，包含数据结构讲解与示例代码说明，用于触发条目预算截断。",
+    "times": 40
+   }
+  }
+ ],
+ "query": "数组 求和 链表 图 遍历"
+}

@@ -2,22 +2,19 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
-#include<QVBoxLayout>
-#include<string>
-#include "qplaintextedit.h"
-#include"visualization_data.h"
-#include"analyzer.h"
-#include"ai_analyzer.h"
-#include<QLabel>
-#include"codeeditor.h"
+#include <QLabel>
 #include <QColor>
-#include "knowledgebookwidget.h"
-#include <QtConcurrent/QtConcurrentRun>
-#include <QFutureWatcher>
-#include <QTextBrowser>
-#include <QTextEdit>
-#include <QPushButton>
 #include <QSplitter>
+#include <QPushButton>
+#include <QFutureWatcher>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "codeeditor.h"
+#include "trace_model.h"
+#include "trace_session.h"
+#include "visualization_data.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -25,19 +22,25 @@ class MainWindow;
 }
 QT_END_NAMESPACE
 
+class QComboBox;
+class QTabWidget;
+class QHBoxLayout;
+class CodeHighlighter;
+class MemoryTablesPanel;
+class DsSceneWidget;
+class KnowledgeBookWidget;
+class AiSidebar;
+
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
 public:
     MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
-    void renderStackTrace(const StackTraceView& trace);
-    void renderEventInfo(const std::string& event, int currentLine, const std::string& currentFunction);
-    void renderHeapObjects(const std::vector<ObjectView>& objects);
-    void renderClassViews(const std::vector<ClassView>& classViews);
 
-signals:
-    void sendCodeToBackend(const std::string& code);
+    // Loads a source file into the editor and picks the language from its suffix.
+    void openSourceFile(const QString &path);
+
 private slots:
     void on_start_button_clicked();
     void onStepChanged(int step);
@@ -50,74 +53,54 @@ private slots:
     void on_actionUserGuide_triggered();
     void on_actionKnowledgeBook_triggered();
     void on_actionAPISettings_triggered();
-    void on_aiSendButton_clicked();
-    void on_aiToggleButton_clicked();
-    void on_aiStopButton_clicked();
-    void on_aiModeButton_clicked();
-
+    void onLanguageChanged(int index);
+    void onBackendChanged(int index);
+    void onRunFinished();
 
 private:
-    Ui::MainWindow *ui;
-    std::shared_ptr<CodeAnalyzer> m_analyzer;
-    QVBoxLayout *mainStackLayout; // 用来存放所有栈帧的垂直布局
-    QVBoxLayout* mainHeapLayout;
-    QVBoxLayout* mainClassLayout;
+    Ui::MainWindow *ui = nullptr;
 
-    void clearLayout(QLayout *layout); // 辅助函数：清空旧UI
-    std::vector<Stepsnapshot>m_trace;
-    int m_currentStep=-1;
-    QLabel*m_stepLabel=nullptr;
-    CodeEditor* m_codeEditor;
-    QLabel* m_eventLabel;
-    QLabel* m_functionLabel;
+    // ---- 执行会话与视图 ----
+    std::unique_ptr<TraceSession> m_session;
+    MemoryTablesPanel *m_memoryPanel = nullptr;
+    DsSceneWidget *m_dsScene = nullptr;
+    QTabWidget *m_viewTabs = nullptr;
+    CodeEditor *m_codeEditor = nullptr;
+    CodeHighlighter *m_highlighter = nullptr;
 
+    TTrace m_traceV2;
+    std::vector<Stepsnapshot> m_trace;
+    std::vector<ClassView> m_classViews;
+    int m_currentStep = -1;
+    std::string m_lastSource;
+    std::string m_language = "cpp";
+    std::string m_goldenPath;
+
+    QLabel *m_stepLabel = nullptr;
+    QLabel *m_diagBanner = nullptr;
+    QWidget *m_diagActions = nullptr;
+    QHBoxLayout *m_diagActionsLayout = nullptr;
+    KnowledgeBookWidget *m_notebook = nullptr;
+    QLabel *m_backendStatus = nullptr;
+    QComboBox *m_languageCombo = nullptr;
+    QComboBox *m_backendCombo = nullptr;
+    QPushButton *m_explainButton = nullptr;
+    QFutureWatcher<TTrace> *m_runWatcher = nullptr;
+    bool m_runInFlight = false;
+
+    void buildControlBar();
+    void buildRightPanel();
+    void refreshBackendStatus();
+    void showDiagnostics();
+    KnowledgeBookWidget *notebook();
+    void captureCurrentError();
+    QStringList currentDsKinds() const;
+    BackendChoice selectedBackend() const;
+    void updateStepControls();
     void updateExecutionArrows();
-    bool eventFilter(QObject *obj, QEvent *event) override;
+    const ToolchainConfig &tools() const { return m_session->tools(); }
 
-    // ========== AI 侧边栏 ==========
-    void createAISidebar();
-    void appendChatMessage(const QString &sender, const QString &htmlContent);
-    QString formatAIResponse(const AIAnalysisResult &result);
-    QString renderAIResponse(const AIAnalysisResult &result);
-    void collapseAISidebar();
-    void expandAISidebar();
-    void startAIAnalysis();   // 代码执行后自动触发首次 AI 分析
-    void startAIAnalysisDirect(const std::string &sourceCode);  // 绕过 loadCode 失败限制，直接调用 AI
-
-    // ========== AI 侧边栏控件 ==========
-    QWidget *m_aiSidebar = nullptr;
-    QWidget *m_aiHeaderArea = nullptr;
-    QWidget *m_aiContentArea = nullptr;
-    QTextBrowser *m_aiChatDisplay = nullptr;
-    QTextEdit *m_aiInputEdit = nullptr;
-    QPushButton *m_aiSendButton = nullptr;
-    QPushButton *m_aiStopButton = nullptr;
-    QPushButton *m_aiToggleButton = nullptr;
-    QPushButton *m_aiModeButton = nullptr;
-    QLabel *m_aiLoadingLabel = nullptr;
-    QLabel *m_aiModeLabel = nullptr;
-    QLabel *m_aiWelcomeLabel = nullptr;
-    QSplitter *m_aiInputSplitter = nullptr;
-    bool m_aiSidebarExpanded = true;
-    QList<int> m_savedSplitterSizes;
-
-    // ========== AI 配置（会话期间存储）==========
-    std::string m_aiApiKey;
-    std::string m_aiApiEndpoint = "https://api.deepseek.com/v1/chat/completions";
-    std::string m_aiApiModel = "deepseek-chat";
-    AnalysisMode m_aiMode = AnalysisMode::AI_TEACHING;
-    bool m_aiRequestInFlight = false;
-    bool m_aiFirstAnalysisDone = false;
-
-    // ========== 对话历史 HTML ==========
-    QString m_aiChatHtml;
-
-    // ========== 活跃的异步任务 ==========
-    QFutureWatcher<AIAnalysisResult> *m_aiWatcher = nullptr;
-
-    QSplitter *m_mainSplitter = nullptr;
+    AiSidebar *m_aiSidebar = nullptr;
 };
 
 #endif // MAINWINDOW_H
-
-Q_DECLARE_METATYPE(AIAnalysisResult)

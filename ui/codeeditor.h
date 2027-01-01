@@ -39,6 +39,8 @@ public:
     void setCurrentLine(int line);
     void setNextLine(int line);
     void clearExecutionLines();
+    // 诊断行（编译/运行时出错处），与执行行独立，1-based，<=0 清除
+    void setErrorLine(int line);
     void updateLineNumberAreaWidth(int newBlockCount);
 
 protected:
@@ -52,6 +54,7 @@ private:
     QWidget *lineNumberArea;
     int m_currentLine = -1;  // 当前执行行（红色箭头），1-based
     int m_nextLine = -1;     // 下一条要执行的行（绿色箭头），1-based
+    int m_errorLine = -1;    // 诊断行（红色感叹号），1-based
 };
 
 #endif // CODEEDITOR_H

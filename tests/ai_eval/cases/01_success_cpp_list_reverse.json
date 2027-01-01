@@ -1,0 +1,21 @@
+{
+  "name": "success_cpp_list_reverse",
+  "kind": "success",
+  "allowPlainText": false,
+  "request": {
+    "source": "struct ListNode { int val; ListNode* next; };\nListNode* reverse(ListNode* head) {\n    ListNode* prev = nullptr;\n    ListNode* cur = head;\n    while (cur != nullptr) {\n        ListNode* nxt = cur->next;\n        cur->next = prev;\n        prev = cur;\n        cur = nxt;\n    }\n    return prev;\n}\n",
+    "context": "语言: cpp\n后端: gdb，共 24 步\n【前序】第11步 · 第7行 · reverse · 执行到新的一行 | 变量: prev=nullptr, cur=->o2\n【当前步】第12步 · 第8行 · reverse · 赋值 | 变量: prev=->o2, cur=->o3, nxt=->o4\n=== 数据结构摘要 ===\no1 ListNode → 链表（规模 3） head=1\n"
+  },
+  "response": "{\"id\": \"chatcmpl-eval\", \"object\": \"chat.completion\", \"choices\": [{\"index\": 0, \"message\": {\"role\": \"assistant\", \"content\": \"{\\\"explanation\\\": \\\"reverse 函数用三个指针原地反转单链表，不需要额外数组。\\\", \\\"stepByStep\\\": \\\"第7行先用 nxt 保存 cur->next，避免改链后丢失后继；第8行把 cur->next 指向 prev，完成一次指针反转。此时 cur 指向值为 2 的节点，prev 指向值为 1 的节点。\\\", \\\"suggestions\\\": \\\"可以为空链表头返回 nullptr 的情况补一条注释，说明循环自然不执行。\\\", \\\"potentialBugs\\\": \\\"若调用方传入带环链表，while 循环不会终止；本轨迹未出现该情况。\\\", \\\"concepts\\\": \\\"链表、指针操作、原地算法、循环不变量。\\\"}\"}, \"finish_reason\": \"stop\"}]}",
+  "expect": {
+    "parseSuccess": true,
+    "grounded": true,
+    "fieldNonEmpty": [
+      "explanation",
+      "stepByStep",
+      "suggestions",
+      "potentialBugs",
+      "concepts"
+    ]
+  }
+}

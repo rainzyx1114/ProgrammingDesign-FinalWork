@@ -5,9 +5,67 @@
 #include <QStringView>
 #include <utility>
 
+namespace {
+
+// Only the three characters that can start a tag or an entity. Quotes are
+// escaped separately at attribute sites (escapeAttrQuotes).
+QString escapeText(const QString &text)
+{
+    QString out;
+    out.reserve(text.size());
+    for (const QChar ch : text) {
+        if (ch == QLatin1Char('&')) out += QLatin1String("&amp;");
+        else if (ch == QLatin1Char('<')) out += QLatin1String("&lt;");
+        else if (ch == QLatin1Char('>')) out += QLatin1String("&gt;");
+        else out += ch;
+    }
+    return out;
+}
+
+// Attribute values are single-quoted; escapeText already handled &<>, so only
+// the two quote characters need escaping here (no double-escaping).
+QString escapeAttrQuotes(const QString &text)
+{
+    QString out = text;
+    out.replace(QLatin1Char('\''), QLatin1String("&#39;"));
+    out.replace(QLatin1Char('"'), QLatin1String("&quot;"));
+    return out;
+}
+
+// Notebook files are user-editable, so a link target is untrusted input.
+// Browsers strip control characters inside URLs, so `java\tscript:` must be
+// defanged too: strip them, then allow only known-safe schemes.
+bool safeUrl(const QString &url)
+{
+    QString cleaned;
+    cleaned.reserve(url.size());
+    for (const QChar ch : url) {
+        if (ch.unicode() < 0x20 || ch.unicode() == 0x7F) continue;
+        cleaned += ch;
+    }
+    const QString s = cleaned.trimmed().toLower();
+    const int colon = s.indexOf(QLatin1Char(':'));
+    if (colon < 0) return true;  // relative path or anchor
+    const int slash = s.indexOf(QLatin1Char('/'));
+    const int question = s.indexOf(QLatin1Char('?'));
+    const int hash = s.indexOf(QLatin1Char('#'));
+    if ((slash >= 0 && slash < colon) || (question >= 0 && question < colon) ||
+        (hash >= 0 && hash < colon))
+        return true;  // colon belongs to path/query/fragment, not a scheme
+    const QString scheme = s.left(colon);
+    if (scheme.size() == 1 && scheme[0].isLetter()) return true;  // Windows drive letter
+    return scheme == QLatin1String("http") || scheme == QLatin1String("https") ||
+           scheme == QLatin1String("mailto") || scheme == QLatin1String("file") ||
+           scheme == QLatin1String("ftp");
+}
+
+}  // namespace
+
 QString MarkdownParser::processInline(const QString &text, const QString &baseDir)
 {
-    QString processed = text;
+    // Escaping happens before any tag is generated, so `vector<int>` in prose or
+    // in `code` survives instead of being swallowed as an unknown HTML tag.
+    QString processed = escapeText(text);
 
     // 图片
     QString imageProcessed;
@@ -22,9 +80,10 @@ QString MarkdownParser::processInline(const QString &text, const QString &baseDi
         QString fileName = QFileInfo(imgPath).fileName();
         QString fullPath = baseDir + "/" + fileName;
         if (QFile::exists(fullPath)) {
-            imageProcessed += "<img src='" + fullPath + "' alt='" + alt + "' style='max-width:100%;'>";
+            imageProcessed += "<img src='" + escapeAttrQuotes(fullPath) + "' alt='" +
+                              escapeAttrQuotes(alt) + "' style='max-width:100%;'>";
         } else {
-            imageProcessed += "<span style='color:red;'>[图片未找到: " + fileName + "]</span>";
+            imageProcessed += "<span style='color:red;'>[图片未找到: " + escapeText(fileName) + "]</span>";
         }
         lastPos = match.capturedEnd();
     }
@@ -47,7 +106,25 @@ QString MarkdownParser::processInline(const QString &text, const QString &baseDi
     QRegularExpression strikeRe("~~(.+?)~~");
     processed.replace(strikeRe, "<s>\\1</s>");
 
-    return processed;
+    // 超链接（图片已先行替换，剩下的 [..](..) 都是链接）
+    QString linked;
+    int linkPos = 0;
+    QRegularExpression linkRe("\\[([^\\]]*)\\]\\(([^\\)]+)\\)");
+    auto linkIt = linkRe.globalMatch(processed);
+    while (linkIt.hasNext()) {
+        const QRegularExpressionMatch m = linkIt.next();
+        linked += QStringView(processed).mid(linkPos, m.capturedStart() - linkPos);
+        const QString label = m.captured(1);
+        const QString url = m.captured(2).trimmed();
+        if (safeUrl(url))
+            linked += "<a href='" + escapeAttrQuotes(url) + "'>" + label + "</a>";
+        else
+            linked += label + " (" + url + ")";
+        linkPos = m.capturedEnd();
+    }
+    linked += QStringView(processed).mid(linkPos);
+
+    return linked;
 }
 
 QString MarkdownParser::toHtml(const QString &markdown, const QString &baseDir)
@@ -60,6 +137,7 @@ QString MarkdownParser::toHtml(const QString &markdown, const QString &baseDir)
     QString codeBlockContent;
     bool inUnorderedList = false;
     bool inOrderedList = false;
+    bool inTable = false;
 
     for (int i = 0; i < lines.size(); i++) {
         const QString &line = lines[i];
@@ -69,6 +147,7 @@ QString MarkdownParser::toHtml(const QString &markdown, const QString &baseDir)
         if (trimmed.startsWith("```")) {
             if (inUnorderedList) { html += "</ul>"; inUnorderedList = false; }
             if (inOrderedList) { html += "</ol>"; inOrderedList = false; }
+            if (inTable) { html += "</table>"; inTable = false; }
             if (!inCodeBlock) {
                 inCodeBlock = true;
                 codeBlockContent.clear();
@@ -85,6 +164,9 @@ QString MarkdownParser::toHtml(const QString &markdown, const QString &baseDir)
             continue;
         }
 
+        const bool isTableRow = trimmed.startsWith("|") && trimmed.endsWith("|");
+        if (inTable && !isTableRow) { html += "</table>"; inTable = false; }
+
         // 水平线
         if (trimmed == "---" || trimmed == "***" || trimmed == "___") {
             if (inUnorderedList) { html += "</ul>"; inUnorderedList = false; }
@@ -94,9 +176,13 @@ QString MarkdownParser::toHtml(const QString &markdown, const QString &baseDir)
         }
 
         // 表格：以 | 开头和结尾
-        if (trimmed.startsWith("|") && trimmed.endsWith("|")) {
+        if (isTableRow) {
             if (inUnorderedList) { html += "</ul>"; inUnorderedList = false; }
             if (inOrderedList) { html += "</ol>"; inOrderedList = false; }
+            if (!inTable) {
+                html += "<table style='border-collapse:collapse; margin:4px 0;'>";
+                inTable = true;
+            }
             QStringList cells = trimmed.split("|");
             // 去掉首尾空元素
             if (cells.size() > 1 && cells.first().trimmed().isEmpty()) cells.removeFirst();
@@ -115,20 +201,8 @@ QString MarkdownParser::toHtml(const QString &markdown, const QString &baseDir)
                                         : "style='padding:4px 8px; border:1px solid #CCC;'";
             html += "<tr>";
             for (const QString &cell : std::as_const(cells)) {
-                QString processed = cell.trimmed();
-                // 行内代码
-                QRegularExpression inlineCodeRe("`([^`]+)`");
-                processed.replace(inlineCodeRe, "<code style='background-color:#F0F0F0; padding:1px 4px; border-radius:2px; font-family:monospace;'>\\1</code>");
-                // 粗体
-                QRegularExpression boldRe("\\*\\*(.+?)\\*\\*");
-                processed.replace(boldRe, "<b>\\1</b>");
-                // 斜体
-                QRegularExpression italicRe("\\*(.+?)\\*");
-                processed.replace(italicRe, "<i>\\1</i>");
-                // 删除线
-                QRegularExpression strikeRe("~~(.+?)~~");
-                processed.replace(strikeRe, "<s>\\1</s>");
-                html += "<" + rowTag + " " + style + ">" + processed + "</" + rowTag + ">";
+                html += "<" + rowTag + " " + style + ">" + processInline(cell.trimmed(), baseDir)
+                        + "</" + rowTag + ">";
             }
             html += "</tr>";
 
@@ -232,6 +306,7 @@ QString MarkdownParser::toHtml(const QString &markdown, const QString &baseDir)
     }
     if (inUnorderedList) html += "</ul>";
     if (inOrderedList) html += "</ol>";
+    if (inTable) html += "</table>";
 
     html += "</body></html>";
     return html;

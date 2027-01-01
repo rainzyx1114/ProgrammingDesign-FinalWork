@@ -1,0 +1,9 @@
+{
+  "_readme": "复制本文件为 config.local.json 后按需填写。config.local.json 已被 .gitignore 忽略，不会进入版本库。留空的工具路径会自动探测；apiKey 也可用环境变量 DS_API_KEY 提供（优先级更高）。",
+  "gxx": "",
+  "gdb": "",
+  "python": "",
+  "apiEndpoint": "https://api.deepseek.com/v1/chat/completions",
+  "apiModel": "deepseek-chat",
+  "apiKey": ""
+}

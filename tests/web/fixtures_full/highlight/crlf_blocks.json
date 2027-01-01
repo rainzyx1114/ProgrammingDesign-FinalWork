@@ -1,0 +1,4 @@
+{
+ "lang": "cpp",
+ "source": "int a;\r\nint b;\rint c;\nint d;\u2028int e;"
+}

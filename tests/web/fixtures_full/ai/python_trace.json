@@ -1,0 +1,11 @@
+{
+  "golden": "list_append.python.json",
+  "sourceFile": "examples/python/list_append.py",
+  "step": 3,
+  "query": "列表 追加 append",
+  "entries": [
+    {"title": "列表追加", "body": "list.append 在尾部追加元素，均摊 O(1)。"},
+    {"title": "第三条目不应出现", "body": "预算只允许两条目。"},
+    {"title": "第四条目", "body": "也不应出现。"}
+  ]
+}

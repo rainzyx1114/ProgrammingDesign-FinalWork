@@ -1,0 +1,35 @@
+{
+  "files": [
+    {"relPath": "KnowledgeBase/01-Cpp基础/01-基础.md", "text": "正文"}
+  ],
+  "queries": {
+    "frontMatter": [
+      "---\n错误类型: 段错误\n关联知识点: 指针, 链表\n创建时间: 2026-01-01\n---\n正文开始",
+      "---\r\n错误类型：编译错误\r\n关联知识点：/\r\n创建时间：2026-02-02\r\n---\r\n\r\nCRLF 正文",
+      "---\n错误类型：未终止\n正文没有结束分隔",
+      "---\n错误类型：第一个\n错误类型：第二个\n关联知识点：a\n关联知识点：b\n---\n正文",
+      "---\n错误类型：\n关联知识点：\n创建时间：\n---\n正文",
+      "没有 front matter 的普通文件\n第二行",
+      "---\n错误类型：带空格 \n未知键：忽略\n---\n\n正文前有空行",
+      "---\n",
+      "---\n错误类型：x\n---\n",
+      "前缀---\n错误类型：x\n---\n正文",
+      "---\n错误类型\t：制表符\n---\n正文",
+      "---\n错误类型：半角冒号后无空格\n---\n正文"
+    ],
+    "compose": [
+      {"errorType": "段错误", "links": ["指针与引用", "链表"], "created": "2026-01-01 12:00", "body": "正文内容"},
+      {"errorType": "", "links": [], "created": "", "body": ""},
+      {"errorType": "索引错误", "links": ["列表"], "created": "2026-03-03", "body": "---\n嵌套分隔\n"}
+    ],
+    "splitLinks": ["a, b，c, /, ,d", "/", "", " , ， ", "单个", "a，a，b"],
+    "tokens": [
+      "Hello World hello 链表队列 ABC a_b x1 123 a",
+      "segmentation fault 段错误 Segmentation",
+      "纯中文没有空格链表与队列的区别",
+      "",
+      "a ab abc _x x_ 1x x1",
+      "😀emoji 链表😀队列"
+    ]
+  }
+}

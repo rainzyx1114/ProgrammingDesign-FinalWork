@@ -1,0 +1,50 @@
+{
+ "trace": {
+  "language": "cpp",
+  "backend": "fixture",
+  "steps": [
+   {
+    "stepIndex": 0,
+    "event": "line",
+    "line": 1,
+    "function": "main",
+    "frames": [],
+    "objects": [
+     {
+      "id": "o1",
+      "typeName": "dict",
+      "elements": [
+       {
+        "key": "a",
+        "role": "",
+        "value": {
+         "kind": "ref",
+         "display": "ptr",
+         "refId": "ra"
+        }
+       }
+      ],
+      "edges": [],
+      "kindHint": "",
+      "truncated": false,
+      "totalSize": 0
+     },
+     {
+      "id": "ra",
+      "typeName": "list",
+      "elements": [],
+      "edges": [],
+      "kindHint": "",
+      "truncated": false,
+      "totalSize": 0
+     }
+    ]
+   }
+  ],
+  "diagnostics": [],
+  "stdoutFull": ""
+ },
+ "overrides": {
+  "o1": "graph"
+ }
+}

@@ -1,0 +1,4 @@
+{
+  "markdown": "[x](javascript:alert(1))\n[x](java\tscript:alert(1))\n[x](javas\ncript:alert(1))\n[x](https://a' style='color:red)\n[x](vbscript:msgbox(1))\n[x](data:text/html,<script>)\n[x](HTTPS://OK.example)\n[x](mailto:a@b.c)\n[x](rel/path.md)\n[x](#anchor)\n[x](C:\\path\\file.txt)\n[x](ftp://x.example/f)\n[x](  https://trim.example  )\n[x](http://a?b=c:d)\n[x](//proto.example/path)\nraw <script>alert(1)</script> & <img onerror=x>\n`code with <tag> & \"q\"`\n![a' onerror='alert(1) x](missing.png)\n[标签](https://ok.example \"title\")\n",
+  "images": []
+}

@@ -1,0 +1,10 @@
+{
+  "golden": "interp_sum.interpreter.json",
+  "sourceFile": "examples/cpp/simple.cpp",
+  "step": 5,
+  "query": "数组 求和 while",
+  "entries": [
+    {"title": "数组求和", "body": "用 while 循环累加数组元素，注意下标从 0 到 n-1。"},
+    {"title": "循环不变量", "body": "每次迭代 total 保存前 i 项和。"}
+  ]
+}

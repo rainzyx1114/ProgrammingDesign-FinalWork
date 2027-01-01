@@ -1,0 +1,15 @@
+{
+  "trace": {
+    "language": "cpp",
+    "backend": "interpreter",
+    "steps": [],
+    "diagnostics": [
+      {"kind": "compile_error", "line": 3, "message": "expected ';' before '}' token"},
+      {"kind": "backend_unavailable", "line": -1, "message": "g++ not found"}
+    ],
+    "stdoutFull": ""
+  },
+  "source": "int main() {\n    int x = 1\n}\n",
+  "step": 0,
+  "query": "编译错误"
+}

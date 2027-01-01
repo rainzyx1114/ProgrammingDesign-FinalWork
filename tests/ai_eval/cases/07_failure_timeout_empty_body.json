@@ -1,0 +1,14 @@
+{
+  "name": "failure_timeout_empty_body",
+  "kind": "failure",
+  "allowPlainText": false,
+  "request": {
+    "source": "int main() { return 0; }",
+    "context": ""
+  },
+  "response": "",
+  "expect": {
+    "parseSuccess": false,
+    "errorContains": "Empty response"
+  }
+}

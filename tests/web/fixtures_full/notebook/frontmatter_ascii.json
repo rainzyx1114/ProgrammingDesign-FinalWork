@@ -1,0 +1,14 @@
+{
+ "files": [
+  { "relPath": "KnowledgeBase/03-数据结构/01-链表.md", "text": "# 链表\n正文" }
+ ],
+ "queries": {
+  "frontMatter": [
+   "---\n错误类型\u00a0: 空指针\n---\nbody",
+   "---\n错误类型\t: 空指针\n---\nbody",
+   "---\n错误类型:  a\u2028b  \n---\nbody",
+   "---\n错误类型 : 内存泄漏 \n---\nbody",
+   "---\n错误类型：段错误\r\n关联知识点：链表, 指针\r\n---\r\nbody"
+  ]
+ }
+}
